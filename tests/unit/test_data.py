@@ -86,3 +86,9 @@ def test_validate_converts_aware_times_to_naive_utc():
     out = validate(raw, SCHEMA)
     assert out["timestamp"].dt.tz is None
     assert out["timestamp"].iloc[0] == raw["timestamp"].iloc[0].tz_convert(None)
+
+
+def test_validate_resets_a_duplicated_index():
+    raw = make_transactions(n_rows=300, seed=0)
+    raw.index = [0] * len(raw)
+    assert validate(raw, SCHEMA).index.is_unique

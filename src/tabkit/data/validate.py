@@ -16,7 +16,8 @@ def validate(frame: pd.DataFrame, schema: DataSchema) -> pd.DataFrame:
     missing = [c for c in schema.required if c not in frame.columns]
     if missing:
         raise SchemaError(f"missing columns: {missing}")
-    out = frame.copy()
+    # A unique row index lets later stages join computed columns back safely.
+    out = frame.reset_index(drop=True)
 
     target = out[schema.target]
     if target.isna().any():
