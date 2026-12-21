@@ -67,3 +67,13 @@ def test_weights_change_the_fit(prepared):
         return model.fit(split.train, y, weights).predict_proba(split.test).mean()
 
     assert mean_score(w) > 5 * mean_score(None)
+
+
+def test_hgb_handles_high_cardinality_categories(prepared):
+    feats, split = prepared
+    train = split.train.copy()
+    train["merchant_category"] = [f"m{i}" for i in range(len(train))]
+    model = MODELS.create(
+        {"impl": "hgb", "max_iter": 5}, numeric=feats.numeric, categorical=feats.categorical
+    ).fit(train, train.is_fraud.to_numpy())
+    assert np.isfinite(model.predict_proba(split.test)).all()

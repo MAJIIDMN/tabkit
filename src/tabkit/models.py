@@ -108,6 +108,8 @@ def hgb(
                     handle_unknown="use_encoded_value",
                     unknown_value=np.nan,
                     encoded_missing_value=np.nan,
+                    # HistGradientBoosting accepts at most 255 bins per categorical feature.
+                    max_categories=250,
                 ),
                 categorical,
             ),
