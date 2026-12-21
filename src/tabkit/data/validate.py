@@ -39,6 +39,8 @@ def validate(frame: pd.DataFrame, schema: DataSchema) -> pd.DataFrame:
         bad = int(parsed.isna().sum())
         if bad:
             problems.append(f"time column {schema.time!r} has {bad} unparseable or null values")
+        if getattr(parsed.dt, "tz", None) is not None:
+            parsed = parsed.dt.tz_convert(None)
         out[schema.time] = parsed
 
     for col in schema.numeric:

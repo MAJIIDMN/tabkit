@@ -78,3 +78,11 @@ def test_csv_dataset_round_trip(tmp_path):
 def test_synthetic_dataset_stage():
     frame = DATASETS.create({"impl": "synthetic", "n_rows": 300, "seed": 3}).load()
     assert len(frame) == 300
+
+
+def test_validate_converts_aware_times_to_naive_utc():
+    raw = make_transactions(n_rows=300, seed=0)
+    raw["timestamp"] = raw["timestamp"].dt.tz_localize("Asia/Jakarta")
+    out = validate(raw, SCHEMA)
+    assert out["timestamp"].dt.tz is None
+    assert out["timestamp"].iloc[0] == raw["timestamp"].iloc[0].tz_convert(None)
