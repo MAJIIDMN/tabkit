@@ -8,7 +8,7 @@ A tabular ML pipeline for rare-event decisions (fraud, churn, credit) where the 
 
 [Results](#results-on-the-toy-data) · [How it works](#how-it-works) · [Quick start](#quick-start) · [Use it in a project](#use-it-in-a-project) · [Configuration](#configuration) · [Roadmap](#roadmap)
 
-This is `make data eval` on a seeded synthetic transactions set (20,000 rows, 1.5% fraud), on a CPU, with no network and no API key:
+This is `make data eval` on a seeded synthetic transactions set (20,000 rows, 1.5% fraud), on a CPU, with no network and no API key (the seconds column varies between runs):
 
 ```text
 | run             | model  | calibration | pr_auc | roc_auc | recall_at_fpr@0.01 | brier  | log_loss | ece    | cost (rule) | cost (0.5 raw) | seconds |
@@ -208,7 +208,7 @@ src/tabkit/
   pipeline.py       runs one config end to end
   report.py         report.md, model_card.md, metrics.json, model.joblib, comparison table
   cli.py            tabkit data make-toy | train | eval | stages
-tests/              unit/ and integration/ (67 tests)
+tests/              unit/ and integration/ (70 tests)
 ```
 
 ## Development
@@ -220,7 +220,7 @@ make hooks        # install the pre-commit hooks
 ```
 
 ```text
-67 passed in 4.40s
+70 passed in 6.77s
 ```
 
 CI (`.github/workflows/ci.yml`) runs `uv sync --frozen`, lint, tests and `make data eval` on every push to `main` and on pull requests.
