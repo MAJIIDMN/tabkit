@@ -23,7 +23,7 @@ def validate(frame: pd.DataFrame, schema: DataSchema) -> pd.DataFrame:
     if target.isna().any():
         problems.append(f"target {schema.target!r} has {int(target.isna().sum())} null values")
     else:
-        values = set(pd.unique(target.astype("int64", errors="ignore")))
+        values = set(pd.unique(target).tolist())
         if not values <= {0, 1}:
             problems.append(
                 f"target {schema.target!r} must be binary 0/1, found {sorted(map(str, values))[:5]}"

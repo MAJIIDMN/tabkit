@@ -92,3 +92,19 @@ def test_validate_resets_a_duplicated_index():
     raw = make_transactions(n_rows=300, seed=0)
     raw.index = [0] * len(raw)
     assert validate(raw, SCHEMA).index.is_unique
+
+
+@pytest.mark.parametrize("bad", [0.7, "yes"])
+def test_validate_rejects_non_binary_values(bad):
+    raw = make_transactions(n_rows=300, seed=0)
+    raw["is_fraud"] = raw["is_fraud"].astype(object)
+    raw.loc[0, "is_fraud"] = bad
+    with pytest.raises(SchemaError, match="binary"):
+        validate(raw, SCHEMA)
+
+
+def test_validate_accepts_bool_and_float_targets():
+    raw = make_transactions(n_rows=300, seed=0)
+    for kind in [bool, float]:
+        out = validate(raw.assign(is_fraud=raw["is_fraud"].astype(kind)), SCHEMA)
+        assert out["is_fraud"].tolist() == raw["is_fraud"].tolist()
