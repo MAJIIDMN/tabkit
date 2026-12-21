@@ -1,0 +1,80 @@
+import pandas as pd
+import pytest
+
+from tabkit.core.registry import DATASETS
+from tabkit.core.schema import DataSchema
+from tabkit.data.synthetic import make_transactions
+from tabkit.data.validate import SchemaError, validate
+
+SCHEMA = DataSchema(
+    target="is_fraud",
+    time="timestamp",
+    entity="card_id",
+    id="transaction_id",
+    numeric=["amount"],
+    categorical=["merchant_category", "channel"],
+)
+
+
+def test_generator_is_seeded_imbalanced_and_time_sorted():
+    a = make_transactions(n_rows=3000, seed=1)
+    b = make_transactions(n_rows=3000, seed=1)
+    pd.testing.assert_frame_equal(a, b)
+    assert len(a) == 3000
+    assert a["is_fraud"].sum() == 45
+    assert a["timestamp"].is_monotonic_increasing
+    assert a["transaction_id"].is_unique
+    assert not make_transactions(n_rows=3000, seed=2).equals(a)
+
+
+def test_fraud_differs_from_legit_but_overlaps():
+    df = make_transactions(n_rows=8000, seed=0)
+    fraud, legit = df[df.is_fraud == 1], df[df.is_fraud == 0]
+    assert fraud["amount"].median() > legit["amount"].median()
+    assert (legit["amount"] > fraud["amount"].median()).any()
+    assert (fraud["channel"] == "online").mean() > (legit["channel"] == "online").mean()
+
+
+def test_validate_coerces_types():
+    raw = make_transactions(n_rows=500, seed=0)
+    raw["timestamp"] = raw["timestamp"].astype(str)
+    out = validate(raw, SCHEMA)
+    assert pd.api.types.is_datetime64_any_dtype(out["timestamp"])
+    assert out["amount"].dtype == float
+
+
+def test_validate_reports_every_problem():
+    raw = make_transactions(n_rows=500, seed=0)
+    raw["timestamp"] = raw["timestamp"].astype(str)
+    raw.loc[0, "timestamp"] = "not a date"
+    raw["amount"] = raw["amount"].astype(object)
+    raw.loc[1, "amount"] = "abc"
+    with pytest.raises(SchemaError, match="unparseable") as err:
+        validate(raw, SCHEMA)
+    assert "non-numeric" in str(err.value)
+
+
+def test_validate_rejects_missing_columns_and_bad_target():
+    raw = make_transactions(n_rows=500, seed=0)
+    with pytest.raises(SchemaError, match="missing columns"):
+        validate(raw.drop(columns="channel"), SCHEMA)
+    raw["is_fraud"] = 2
+    with pytest.raises(SchemaError, match="binary"):
+        validate(raw, SCHEMA)
+    raw["is_fraud"] = 0
+    with pytest.raises(SchemaError, match="single class"):
+        validate(raw, SCHEMA)
+
+
+def test_csv_dataset_round_trip(tmp_path):
+    path = tmp_path / "t.csv"
+    make_transactions(n_rows=400, seed=0).to_csv(path, index=False)
+    frame = DATASETS.create({"impl": "csv", "path": str(path)}).load()
+    assert len(frame) == 400
+    with pytest.raises(FileNotFoundError, match="make data"):
+        DATASETS.create({"impl": "csv", "path": str(tmp_path / "nope.csv")}).load()
+
+
+def test_synthetic_dataset_stage():
+    frame = DATASETS.create({"impl": "synthetic", "n_rows": 300, "seed": 3}).load()
+    assert len(frame) == 300

@@ -1,0 +1,56 @@
+"""Check a frame against its declared schema and coerce column types."""
+
+from __future__ import annotations
+
+import pandas as pd
+
+from tabkit.core.schema import DataSchema
+
+
+class SchemaError(ValueError):
+    """The data does not match the declared schema. The message lists every problem found."""
+
+
+def validate(frame: pd.DataFrame, schema: DataSchema) -> pd.DataFrame:
+    problems: list[str] = []
+    missing = [c for c in schema.required if c not in frame.columns]
+    if missing:
+        raise SchemaError(f"missing columns: {missing}")
+    out = frame.copy()
+
+    target = out[schema.target]
+    if target.isna().any():
+        problems.append(f"target {schema.target!r} has {int(target.isna().sum())} null values")
+    else:
+        values = set(pd.unique(target.astype("int64", errors="ignore")))
+        if not values <= {0, 1}:
+            problems.append(
+                f"target {schema.target!r} must be binary 0/1, found {sorted(map(str, values))[:5]}"
+            )
+        elif len(values) < 2:
+            problems.append(f"target {schema.target!r} has a single class")
+        else:
+            out[schema.target] = target.astype(int)
+
+    if schema.time:
+        parsed = out[schema.time]
+        if not pd.api.types.is_datetime64_any_dtype(parsed):
+            parsed = pd.to_datetime(parsed, errors="coerce", format="mixed")
+        bad = int(parsed.isna().sum())
+        if bad:
+            problems.append(f"time column {schema.time!r} has {bad} unparseable or null values")
+        out[schema.time] = parsed
+
+    for col in schema.numeric:
+        coerced = pd.to_numeric(out[col], errors="coerce")
+        bad = int((coerced.isna() & out[col].notna()).sum())
+        if bad:
+            problems.append(f"numeric column {col!r} has {bad} non-numeric values")
+        out[col] = coerced.astype(float)
+
+    for col in [*schema.categorical, *([schema.entity] if schema.entity else [])]:
+        out[col] = out[col].astype("string").fillna("__missing__").astype(object)
+
+    if problems:
+        raise SchemaError("; ".join(problems))
+    return out
