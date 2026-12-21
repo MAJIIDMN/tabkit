@@ -39,7 +39,8 @@ class SklearnModel:
         return self.pipeline.predict_proba(X[self.columns])[:, 1]
 
 
-def _linear_preprocessor(numeric: list[str], categorical: list[str]) -> ColumnTransformer:
+def linear_preprocessor(numeric: list[str], categorical: list[str]) -> ColumnTransformer:
+    """One-hot categories; median-impute (with missing flags) and scale numerics."""
     numeric_steps = Pipeline(
         [
             ("impute", SimpleImputer(strategy="median", add_indicator=True)),
@@ -74,7 +75,7 @@ def logreg(
     """L2 logistic regression with one-hot categories, median imputation and scaling."""
     pipe = Pipeline(
         [
-            ("prep", _linear_preprocessor(numeric, categorical)),
+            ("prep", linear_preprocessor(numeric, categorical)),
             (
                 "model",
                 LogisticRegression(
