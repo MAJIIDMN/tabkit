@@ -1,0 +1,25 @@
+name: toy-hgb
+description: >-
+  Fraud-like synthetic transactions. Gradient boosting with class weights, isotonic calibration on
+  a later time slice and a cost-minimising threshold, evaluated on the newest 25% of rows.
+seed: 0
+dataset: {impl: csv, path: data/toy/transactions.csv}
+schema:
+  target: is_fraud
+  time: timestamp
+  entity: card_id
+  id: transaction_id
+  numeric: [amount]
+  categorical: [merchant_category, channel]
+features: {impl: window, value: amount, windows: [1h, 24h, 7D]}
+split: {impl: temporal_holdout, calibration: 0.15, test: 0.25}
+imbalance: {impl: class_weight}
+model: {impl: hgb, max_iter: 200, learning_rate: 0.05, min_samples_leaf: 40}
+calibration: {impl: isotonic}
+threshold: {impl: cost}
+metrics: [pr_auc, roc_auc, {impl: recall_at_fpr, fpr: 0.01}, brier, log_loss, ece]
+evaluation:
+  costs: {fn: 100, fp: 5, tp: 5}
+  capacity: {n: 5, period: 1D}
+  stability_period: MS
+output_dir: runs

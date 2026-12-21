@@ -10,6 +10,10 @@ import typer
 from tabkit.core.registry import REGISTRIES
 
 app = typer.Typer(no_args_is_help=True, add_completion=False, help=__doc__)
+ConfigOpt = Annotated[Path, typer.Option("--config", "-c", help="Pipeline config YAML.")]
+OverrideOpt = Annotated[
+    list[str] | None, typer.Option("--override", "-o", help="key.path=value, repeatable.")
+]
 data_app = typer.Typer(no_args_is_help=True, help="Create datasets.")
 app.add_typer(data_app, name="data")
 
@@ -47,3 +51,62 @@ def make_toy(
         f"wrote {out}: {len(frame)} rows, {int(frame['is_fraud'].sum())} positives "
         f"({frame['is_fraud'].mean():.2%}), {frame['timestamp'].min()} .. {frame['timestamp'].max()}"
     )
+
+
+def _run(config_path: Path, override: list[str] | None, out_dir: Path | None):
+    from tabkit.config import load_config, parse_overrides
+    from tabkit.pipeline import run
+    from tabkit.report import write_run
+
+    config = load_config(config_path, parse_overrides(override))
+    result = run(config)
+    target = write_run(result, (out_dir or config.output_dir) / config.name)
+    return result, target
+
+
+@app.command()
+def train(
+    config: ConfigOpt,
+    override: OverrideOpt = None,
+    out_dir: Annotated[
+        Path | None, typer.Option(help="Parent folder for the run (default: output_dir).")
+    ] = None,
+) -> None:
+    """Fit CONFIG and write report.md, model_card.md, metrics.json and model.joblib."""
+    from tabkit.report import cost_saving
+
+    result, target = _run(config, override, out_dir)
+    t = result.metrics["test"]
+    cal = t["scores"]["calibrated"]
+    typer.echo(", ".join(f"{k} {v:.4f}" for k, v in cal.items()))
+    saving = cost_saving(t)
+    typer.echo(
+        f"{t['decision']['rule']}: cost {t['decision']['chosen']['total_cost']:g} vs "
+        f"{t['decision']['raw_0_5']['total_cost']:g} at 0.5 on raw scores"
+        + (f" ({-saving:+.1%})" if saving is not None else "")
+    )
+    typer.echo(f"wrote {target}/")
+
+
+@app.command("eval")
+def evaluate(
+    config: Annotated[
+        list[Path], typer.Option("--config", "-c", help="Repeatable; the first is the baseline.")
+    ],
+    override: OverrideOpt = None,
+    out_dir: Annotated[Path, typer.Option(help="Where runs and the comparison go.")] = Path(
+        "runs/eval"
+    ),
+) -> None:
+    """Run each CONFIG on its temporal holdout and write a comparison table."""
+    import json
+
+    from tabkit.report import render_comparison
+
+    runs = [_run(path, override, out_dir)[0].metrics for path in config]
+    text = render_comparison(runs)
+    out_dir.mkdir(parents=True, exist_ok=True)
+    (out_dir / "report.md").write_text(text)
+    (out_dir / "summary.json").write_text(json.dumps(runs, indent=2) + "\n")
+    typer.echo(text, nl=False)
+    typer.echo(f"wrote {out_dir / 'report.md'}")

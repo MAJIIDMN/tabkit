@@ -1,0 +1,4 @@
+extends: toy.yaml
+name: toy-hgb-capacity
+description: As toy.yaml, but the review team checks the 5 highest scores per day instead of using a cost threshold.
+threshold: {impl: capacity}
