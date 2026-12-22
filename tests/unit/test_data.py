@@ -108,3 +108,52 @@ def test_validate_accepts_bool_and_float_targets():
     for kind in [bool, float]:
         out = validate(raw.assign(is_fraud=raw["is_fraud"].astype(kind)), SCHEMA)
         assert out["is_fraud"].tolist() == raw["is_fraud"].tolist()
+
+
+def fake_openml(**kwargs):
+    from sklearn.utils import Bunch
+
+    frame = pd.DataFrame(
+        {
+            "duration": [6, 48, 12, 24],
+            "purpose": pd.Categorical(["radio/tv", "education", "radio/tv", "car"]),
+            "class": pd.Categorical(["good", "bad", "good", "bad"]),
+        }
+    )
+    fake_openml.calls.append(kwargs)
+    return Bunch(frame=frame, target_names=["class"])
+
+
+def test_openml_dataset_maps_the_positive_label(monkeypatch, tmp_path):
+    from sklearn import datasets
+
+    fake_openml.calls = []
+    monkeypatch.setattr(datasets, "fetch_openml", fake_openml)
+    stage = DATASETS.create(
+        {"impl": "openml", "data_id": 31, "positive": "bad", "cache": str(tmp_path)}
+    )
+    frame = stage.load()
+    assert frame["class"].tolist() == [0, 1, 0, 1]
+    assert frame["purpose"].dtype == object
+    assert fake_openml.calls[0]["data_id"] == 31
+
+
+def test_openml_dataset_rejects_an_unknown_positive_label(monkeypatch):
+    from sklearn import datasets
+
+    fake_openml.calls = []
+    monkeypatch.setattr(datasets, "fetch_openml", fake_openml)
+    with pytest.raises(ValueError, match="'fraud'"):
+        DATASETS.create({"impl": "openml", "name": "credit-g", "positive": "fraud"}).load()
+
+
+def test_openml_dataset_needs_a_name_or_id():
+    with pytest.raises(ValueError, match="name or data_id"):
+        DATASETS.create({"impl": "openml", "positive": "bad"})
+
+
+def test_committed_openml_config_validates_without_network():
+    from tabkit.config import load_config
+
+    config = load_config("configs/openml-credit-g.yaml")
+    assert config.dataset.impl == "openml" and config.data_schema.time is None

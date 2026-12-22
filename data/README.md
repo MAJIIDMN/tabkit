@@ -34,3 +34,12 @@ Download them yourself; none is fetched by CI. Check each license before use.
 
 Point a config at the file with `dataset: {impl: csv, path: data/<file>.csv}` (or `.parquet` after
 `uv sync --extra parquet`) and describe its columns under `schema:`.
+
+## OpenML
+
+`dataset: {impl: openml, data_id: <id>, positive: <label>}` (or `name:` instead of `data_id:`)
+downloads an [OpenML](https://www.openml.org) dataset once into `data/openml/` (ignored by git)
+and maps the target to 1 for the `positive` label. This is the only loader that needs the network,
+and only on first use. `configs/openml-credit-g.yaml` uses German credit (id 31, 1,000 rows,
+licence listed as "Public" on OpenML, originally from the UCI repository), which
+has no time column, so it uses the stratified `random` split.
