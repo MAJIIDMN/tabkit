@@ -1,7 +1,7 @@
 [project]
 name = "tabkit"
 version = "0.1.0"
-description = "Tabular ML kit with honest defaults: temporal splits with a leakage guard, point-in-time features, calibration, cost-based thresholds and a model card."
+description = "Tabular ML for rare-event decisions, with leakage-safe splits, calibration and cost-based thresholds."
 readme = "README.md"
 license = "MIT"
 requires-python = ">=3.11"
