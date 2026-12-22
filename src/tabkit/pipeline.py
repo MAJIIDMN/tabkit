@@ -178,10 +178,10 @@ def run(config: PipelineConfig) -> RunResult:
             "notes": split.notes,
         },
         "pipeline": {
-            "features": config.features.impl,
+            "features": config.features.model_dump(),
             "model": config.model.model_dump(),
             "imbalance": config.imbalance.model_dump(),
-            "calibration": config.calibration.impl,
+            "calibration": config.calibration.model_dump(),
             "threshold": config.threshold.model_dump(),
         },
         "costs": config.evaluation.costs.model_dump(),

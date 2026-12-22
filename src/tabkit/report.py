@@ -59,8 +59,8 @@ def render_report(mx: dict[str, Any], figures: list[str] | None = None) -> str:
     if mx["description"]:
         out.append(f"{mx['description']}\n\n")
     out.append(
-        f"Pipeline: features `{p['features']}`, model `{_spec(p['model'])}`, imbalance "
-        f"`{_spec(p['imbalance'])}`, calibration `{p['calibration']}`, threshold "
+        f"Pipeline: features `{_spec(p['features'])}`, model `{_spec(p['model'])}`, imbalance "
+        f"`{_spec(p['imbalance'])}`, calibration `{_spec(p['calibration'])}`, threshold "
         f"`{_spec(p['threshold'])}`. Run time {mx['seconds']} s.\n"
     )
     out.append("## Data\n")
@@ -197,7 +197,7 @@ def render_model_card(mx: dict[str, Any]) -> str:
 
 ## Summary
 - **Base model:** none (trained from scratch)
-- **Method:** {_spec(p["model"])} with imbalance `{_spec(p["imbalance"])}`, calibration `{p["calibration"]}`, threshold `{_spec(p["threshold"])}`
+- **Method:** {_spec(p["model"])} with imbalance `{_spec(p["imbalance"])}`, calibration `{_spec(p["calibration"])}`, threshold `{_spec(p["threshold"])}`
 - **Task:** binary classification of tabular rows, scored as P(positive)
 - **Languages:** not applicable (tabular data)
 - **License:** MIT (code); the data license is that of the dataset below
@@ -205,7 +205,7 @@ def render_model_card(mx: dict[str, Any]) -> str:
 ## Training data
 Dataset `{_spec(d["dataset"])}`: {d["rows"]} rows, {d["positives"]} positives ({d["positive_rate"]:.2%}), hash `{d["hash"]}`.
 Split `{s["impl"]}`: train {s["train"]["rows"]} rows ({s["train"].get("from", "n/a")} to {s["train"].get("to", "n/a")}), calibration {s["calibration"]["rows"]}, test {s["test"]["rows"]} ({s["test"].get("from", "n/a")} to {s["test"].get("to", "n/a")}).
-Features: {len(mx["features"]["numeric"])} numeric, {len(mx["features"]["categorical"])} categorical (feature stage `{p["features"]}`).
+Features: {len(mx["features"]["numeric"])} numeric, {len(mx["features"]["categorical"])} categorical (feature stage `{_spec(p["features"])}`).
 
 ## Training procedure
 Model params: `{_spec(p["model"])}`. Preprocessing is fit on the training slice; calibration and the threshold on the calibration slice. CPU only; run time {mx["seconds"]} s for the whole pipeline.
@@ -271,7 +271,7 @@ def render_comparison(runs: list[dict[str, Any]]) -> str:
             [
                 mx["name"],
                 mx["pipeline"]["model"]["impl"],
-                mx["pipeline"]["calibration"],
+                mx["pipeline"]["calibration"]["impl"],
                 *[cal.get(k) for k in labels],
                 t["decision"]["chosen"]["total_cost"],
                 t["decision"]["raw_0_5"]["total_cost"],

@@ -136,3 +136,9 @@ def test_comparison_table(result):
     text = render_comparison([result.metrics, result.metrics])
     assert text.count("| toy-hgb |") == 4
     assert "Brier score before and after calibration" in text
+
+
+def test_feature_and_calibration_params_are_recorded(result):
+    p = result.metrics["pipeline"]
+    assert p["features"]["windows"] == ["1h", "24h", "7D"]
+    assert p["calibration"] == {"impl": "isotonic"}
