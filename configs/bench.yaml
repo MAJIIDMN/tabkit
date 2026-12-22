@@ -1,0 +1,14 @@
+name: bench-toy
+description: >-
+  Logistic regression, gradient boosting and an unsupervised isolation forest on the toy set, each
+  scored on three forward-moving test windows.
+base: toy.yaml
+cv: {impl: rolling_origin, folds: 3, test: 0.15, calibration: 0.1}
+rank_by: pr_auc
+candidates:
+  - name: hgb
+  - name: logreg
+    override: {model: {impl: logreg}}
+  - name: isolation_forest
+    override: {model: {impl: isolation_forest}, imbalance: {impl: none}}
+output_dir: runs/bench

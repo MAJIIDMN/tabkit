@@ -100,7 +100,7 @@ def parse_overrides(items: list[str] | None) -> dict[str, Any]:
     return out
 
 
-def _deep_merge(base: dict[str, Any], extra: dict[str, Any]) -> dict[str, Any]:
+def deep_merge(base: dict[str, Any], extra: dict[str, Any]) -> dict[str, Any]:
     merged = dict(base)
     for key, value in extra.items():
         current = merged.get(key)
@@ -110,7 +110,7 @@ def _deep_merge(base: dict[str, Any], extra: dict[str, Any]) -> dict[str, Any]:
             and value.get("impl", current.get("impl")) != current.get("impl")
         )
         if isinstance(value, dict) and isinstance(current, dict) and not swaps_impl:
-            merged[key] = _deep_merge(merged[key], value)
+            merged[key] = deep_merge(merged[key], value)
         else:
             merged[key] = value
     return merged
@@ -128,5 +128,5 @@ def load_config(path: str | Path, overrides: dict[str, Any] | None = None) -> Pi
     if parent:
         base = yaml.safe_load((path.parent / parent).read_text()) or {}
         base.pop("extends", None)
-        data = _deep_merge(base, data)
-    return PipelineConfig.model_validate(_deep_merge(data, overrides or {}))
+        data = deep_merge(base, data)
+    return PipelineConfig.model_validate(deep_merge(data, overrides or {}))

@@ -25,5 +25,5 @@ jobs:
           uv run --no-sync ruff format --check src tests
       - name: Test
         run: uv run --no-sync pytest
-      - name: Offline toy data and eval (no network, no key, no GPU)
-        run: make data eval
+      - name: Offline toy data, eval and bench (no network, no key, no GPU)
+        run: make data eval bench

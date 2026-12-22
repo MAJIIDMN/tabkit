@@ -110,3 +110,28 @@ def evaluate(
     (out_dir / "summary.json").write_text(json.dumps(runs, indent=2) + "\n")
     typer.echo(text, nl=False)
     typer.echo(f"wrote {out_dir / 'report.md'}")
+
+
+@app.command()
+def bench(
+    config: ConfigOpt,
+    override: OverrideOpt = None,
+    out_dir: Annotated[
+        Path | None, typer.Option(help="Where the ranking goes (default: output_dir).")
+    ] = None,
+) -> None:
+    """Score every candidate of a bench CONFIG on each cv fold and rank them."""
+    import json
+
+    from tabkit.bench import load_bench, render_bench, run_bench
+    from tabkit.config import parse_overrides
+
+    spec = load_bench(config, parse_overrides(override))
+    result = run_bench(spec)
+    text = render_bench(result)
+    target = out_dir or spec.output_dir
+    target.mkdir(parents=True, exist_ok=True)
+    (target / "report.md").write_text(text)
+    (target / "bench.json").write_text(json.dumps(result, indent=2) + "\n")
+    typer.echo(text, nl=False)
+    typer.echo(f"wrote {target / 'report.md'}")

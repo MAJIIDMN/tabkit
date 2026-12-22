@@ -22,6 +22,7 @@ from tabkit.core.registry import (
     SPLITS,
     THRESHOLDS,
 )
+from tabkit.core.schema import Features, Split
 from tabkit.core.stages import Calibrator, Model, ThresholdRule
 from tabkit.data.validate import validate
 from tabkit.split import check_temporal_order
@@ -43,22 +44,31 @@ def fingerprint(frame: pd.DataFrame) -> str:
     return digest.hexdigest()[:16]
 
 
-def _slice_info(frame: pd.DataFrame, target: str, time: str | None) -> dict[str, Any]:
+def slice_info(frame: pd.DataFrame, target: str, time: str | None) -> dict[str, Any]:
     info: dict[str, Any] = {"rows": len(frame), "positives": int(frame[target].sum())}
     if time and len(frame):
         info["from"], info["to"] = str(frame[time].min()), str(frame[time].max())
     return info
 
 
-def run(config: PipelineConfig) -> RunResult:
-    started = perf_counter()
+@dataclass
+class Fitted:
+    model: Model
+    calibrator: Calibrator
+    rule: ThresholdRule
+    fitted_rows: int
+    test: dict[str, Any]
+
+
+def prepare(config: PipelineConfig) -> tuple[pd.DataFrame, Features]:
+    """Load, validate and featurise the dataset of a config."""
+    frame = validate(DATASETS.create(config.dataset).load(), config.data_schema)
+    return frame, FEATURES.create(config.features).transform(frame, config.data_schema)
+
+
+def fit_and_score(config: PipelineConfig, feats: Features, split: Split) -> Fitted:
+    """Fit on train, calibrate and choose the threshold on calibration, score on test."""
     schema, ev = config.data_schema, config.evaluation
-    frame = validate(DATASETS.create(config.dataset).load(), schema)
-    feats = FEATURES.create(config.features).transform(frame, schema)
-    splitter = SPLITS.create(config.split)
-    split = splitter.split(feats.frame, schema)
-    if schema.time and splitter.respects_time:
-        check_temporal_order(split, schema.time)
 
     def y(part: pd.DataFrame) -> np.ndarray:
         return part[schema.target].to_numpy()
@@ -105,6 +115,18 @@ def run(config: PipelineConfig) -> RunResult:
             y_test, test_scores, times, ev.capacity.n, ev.capacity.period
         )
         test["per_period"] = m.per_period_pr_auc(y_test, test_scores, times, ev.stability_period)
+    return Fitted(model, calibrator, rule, len(train), test)
+
+
+def run(config: PipelineConfig) -> RunResult:
+    started = perf_counter()
+    schema = config.data_schema
+    frame, feats = prepare(config)
+    splitter = SPLITS.create(config.split)
+    split = splitter.split(feats.frame, schema)
+    if schema.time and splitter.respects_time:
+        check_temporal_order(split, schema.time)
+    fitted = fit_and_score(config, feats, split)
 
     metrics = {
         "name": config.name,
@@ -120,11 +142,11 @@ def run(config: PipelineConfig) -> RunResult:
         "split": {
             "impl": config.split.impl,
             "train": {
-                **_slice_info(split.train, schema.target, schema.time),
-                "fitted_rows": len(train),
+                **slice_info(split.train, schema.target, schema.time),
+                "fitted_rows": fitted.fitted_rows,
             },
-            "calibration": _slice_info(split.calibration, schema.target, schema.time),
-            "test": _slice_info(split.test, schema.target, schema.time),
+            "calibration": slice_info(split.calibration, schema.target, schema.time),
+            "test": slice_info(split.test, schema.target, schema.time),
             "notes": split.notes,
         },
         "pipeline": {
@@ -134,8 +156,8 @@ def run(config: PipelineConfig) -> RunResult:
             "calibration": config.calibration.impl,
             "threshold": config.threshold.model_dump(),
         },
-        "costs": ev.costs.model_dump(),
-        "test": test,
+        "costs": config.evaluation.costs.model_dump(),
+        "test": fitted.test,
         "seconds": round(perf_counter() - started, 2),
     }
-    return RunResult(config, metrics, model, calibrator, rule, feats.columns)
+    return RunResult(config, metrics, fitted.model, fitted.calibrator, fitted.rule, feats.columns)
