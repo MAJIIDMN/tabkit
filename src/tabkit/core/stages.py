@@ -26,6 +26,14 @@ class Splitter(Protocol):
     def split(self, frame: pd.DataFrame, schema: DataSchema) -> Split: ...
 
 
+class CrossValidator(Protocol):
+    respects_time: bool
+
+    def folds(self, frame: pd.DataFrame, schema: DataSchema) -> list[Split]:
+        """Train / calibration / test slices for every fold, in order."""
+        ...
+
+
 class Imbalance(Protocol):
     def weights(self, y: np.ndarray) -> np.ndarray | None:
         """Per-row training weights, or None for unweighted fitting."""

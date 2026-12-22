@@ -75,6 +75,7 @@ class Registry(Generic[T]):
 DATASETS: Registry = Registry("dataset")
 FEATURES: Registry = Registry("features")
 SPLITS: Registry = Registry("split")
+CV: Registry = Registry("cv")
 IMBALANCE: Registry = Registry("imbalance")
 MODELS: Registry = Registry("model")
 CALIBRATION: Registry = Registry("calibration")
@@ -85,6 +86,7 @@ REGISTRIES: dict[str, Registry] = {
     "dataset": DATASETS,
     "features": FEATURES,
     "split": SPLITS,
+    "cv": CV,
     "imbalance": IMBALANCE,
     "model": MODELS,
     "calibration": CALIBRATION,
