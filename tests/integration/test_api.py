@@ -9,7 +9,7 @@ from tabkit.api import create_app  # noqa: E402
 from tabkit.config import load_config  # noqa: E402
 from tabkit.data.synthetic import make_transactions  # noqa: E402
 from tabkit.pipeline import run  # noqa: E402
-from tabkit.registry import save_version  # noqa: E402
+from tabkit.versions import save_version  # noqa: E402
 
 SMALL = {
     "dataset": {"impl": "synthetic", "n_rows": 3000, "n_entities": 150, "seed": 0},

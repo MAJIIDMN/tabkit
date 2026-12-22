@@ -74,8 +74,8 @@ def train(
     ] = False,
 ) -> None:
     """Fit CONFIG and save it as a new version folder: report, model card, metrics and model."""
-    from tabkit.registry import save_version
     from tabkit.report import cost_saving
+    from tabkit.versions import save_version
 
     result = _run(config, override)
     target = save_version(result, out_dir or result.config.output_dir)
@@ -158,7 +158,7 @@ def score(
     """Score INPUT_CSV with a saved model: id, calibrated score and the rule's flag per row."""
     import pandas as pd
 
-    from tabkit.registry import load_bundle
+    from tabkit.versions import load_bundle
 
     bundle = load_bundle(model_dir)
     scored = bundle.score(pd.read_csv(input_csv))
@@ -166,7 +166,7 @@ def score(
     scored.to_csv(out, index=False)
     typer.echo(
         f"scored {len(scored)} rows with {bundle.path}: flagged {int(scored['flag'].sum())} "
-        f"({bundle.parts['rule'].describe()}); wrote {out}"
+        f"({bundle.rule.describe()}); wrote {out}"
     )
 
 
@@ -194,7 +194,7 @@ def drift(
     if model is None:
         rows = drift_table(ref_frame, new_frame, bins=bins)
     else:
-        from tabkit.registry import load_bundle
+        from tabkit.versions import load_bundle
 
         bundle = load_bundle(model)
         ref_feats, new_feats = bundle.features(ref_frame), bundle.features(new_frame)

@@ -1,4 +1,4 @@
-"""Model registry: each `tabkit train` saves a numbered version folder that `tabkit score` loads."""
+"""Model registry (versioned folders): each `tabkit train` saves a numbered version folder that `tabkit score` loads."""
 
 from __future__ import annotations
 
@@ -19,6 +19,7 @@ import yaml
 from tabkit.config import PipelineConfig
 from tabkit.core.registry import FEATURES
 from tabkit.core.schema import Features
+from tabkit.core.stages import Calibrator, Model, ThresholdRule
 from tabkit.data.validate import validate
 from tabkit.pipeline import RunResult
 from tabkit.report import write_run
@@ -53,7 +54,9 @@ def save_version(result: RunResult, root: Path) -> Path:
 class Bundle:
     path: Path
     config: PipelineConfig
-    parts: dict[str, Any]
+    model: Model
+    calibrator: Calibrator
+    rule: ThresholdRule
     manifest: dict[str, Any]
 
     def score(self, frame: pd.DataFrame) -> pd.DataFrame:
@@ -63,8 +66,8 @@ class Bundle:
         """
         schema = self.config.data_schema
         feats = self.features(frame).frame
-        prob = self.parts["calibrator"].transform(self.parts["model"].predict_proba(feats))
-        out = pd.DataFrame({"score": prob, "flag": self.parts["rule"].decide(prob, feats)})
+        prob = self.calibrator.transform(self.model.predict_proba(feats))
+        out = pd.DataFrame({"score": prob, "flag": self.rule.decide(prob, feats)})
         if schema.id:
             out.insert(0, schema.id, feats[schema.id].to_numpy())
         return out
@@ -93,4 +96,5 @@ def load_bundle(path: str | Path) -> Bundle:
                 stacklevel=2,
             )
     config = PipelineConfig.model_validate(yaml.safe_load((path / "config.yaml").read_text()))
-    return Bundle(path, config, joblib.load(path / "model.joblib"), manifest)
+    parts = joblib.load(path / "model.joblib")
+    return Bundle(path, config, parts["model"], parts["calibrator"], parts["rule"], manifest)

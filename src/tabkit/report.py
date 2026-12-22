@@ -227,7 +227,7 @@ Automated decisions about people without human review; data from another period,
 
 ## How to use
 ```python
-from tabkit.registry import load_bundle
+from tabkit.versions import load_bundle
 
 scored = load_bundle("path/to/this/folder").score(frame)  # id, score, flag per row
 ```

@@ -10,7 +10,7 @@ from fastapi import FastAPI, HTTPException
 from pydantic import BaseModel, Field
 
 from tabkit.data.validate import SchemaError
-from tabkit.registry import load_bundle
+from tabkit.versions import load_bundle
 
 
 class ScoreRequest(BaseModel):
@@ -37,6 +37,6 @@ def create_app(model_dir: str | Path) -> FastAPI:
             scored = bundle.score(pd.DataFrame(request.rows))
         except SchemaError as e:
             raise HTTPException(status_code=422, detail=str(e)) from e
-        return {"rule": bundle.parts["rule"].describe(), "results": scored.to_dict("records")}
+        return {"rule": bundle.rule.describe(), "results": scored.to_dict("records")}
 
     return app

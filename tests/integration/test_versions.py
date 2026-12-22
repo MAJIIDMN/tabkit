@@ -8,7 +8,7 @@ from tabkit.cli import app
 from tabkit.config import load_config
 from tabkit.data.synthetic import make_transactions
 from tabkit.pipeline import run
-from tabkit.registry import load_bundle, save_version
+from tabkit.versions import load_bundle, save_version
 
 SMALL = {
     "dataset": {"impl": "synthetic", "n_rows": 3000, "n_entities": 150, "seed": 0},
