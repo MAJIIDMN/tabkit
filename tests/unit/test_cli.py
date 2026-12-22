@@ -35,7 +35,7 @@ def test_train_writes_run_folder(tmp_path):
     assert result.exit_code == 0, result.output
     assert "cost-minimising threshold" in result.output
     for name in ["report.md", "model_card.md", "metrics.json", "model.joblib", "config.yaml"]:
-        assert (tmp_path / "toy-hgb" / name).exists()
+        assert (tmp_path / "toy-hgb" / "v1" / name).exists()
 
 
 def test_eval_compares_configs(tmp_path):

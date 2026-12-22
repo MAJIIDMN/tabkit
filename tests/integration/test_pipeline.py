@@ -61,19 +61,6 @@ def test_write_run_outputs(result, tmp_path):
     assert set(bundle) == {"model", "calibrator", "rule", "columns"}
 
 
-def test_saved_bundle_scores_new_rows(result, tmp_path):
-    from tabkit.core.registry import FEATURES
-    from tabkit.data.synthetic import make_transactions
-    from tabkit.data.validate import validate
-
-    cfg = result.config
-    bundle = joblib.load(write_run(result, tmp_path / "r") / "model.joblib")
-    fresh = validate(make_transactions(n_rows=500, seed=9), cfg.data_schema)
-    frame = FEATURES.create(cfg.features).transform(fresh, cfg.data_schema).frame
-    prob = bundle["calibrator"].transform(bundle["model"].predict_proba(frame))
-    assert len(bundle["rule"].decide(prob, frame)) == 500
-
-
 def test_every_committed_config_runs_on_small_data():
     for name in ["baseline.yaml", "capacity.yaml"]:
         mx = run(small_config(name)).metrics

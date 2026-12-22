@@ -186,13 +186,11 @@ Automated decisions about people without human review; data from another period,
 
 ## How to use
 ```python
-import joblib
+from tabkit.registry import load_bundle
 
-bundle = joblib.load("model.joblib")
-raw = bundle["model"].predict_proba(frame)  # frame needs bundle["columns"]
-prob = bundle["calibrator"].transform(raw)
-flags = bundle["rule"].decide(prob, frame)
+scored = load_bundle("path/to/this/folder").score(frame)  # id, score, flag per row
 ```
+Or from the shell: `tabkit score path/to/this/folder rows.csv --out scores.csv`.
 """
 
 

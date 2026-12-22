@@ -53,15 +53,11 @@ def make_toy(
     )
 
 
-def _run(config_path: Path, override: list[str] | None, out_dir: Path | None):
+def _run(config_path: Path, override: list[str] | None):
     from tabkit.config import load_config, parse_overrides
     from tabkit.pipeline import run
-    from tabkit.report import write_run
 
-    config = load_config(config_path, parse_overrides(override))
-    result = run(config)
-    target = write_run(result, (out_dir or config.output_dir) / config.name)
-    return result, target
+    return run(load_config(config_path, parse_overrides(override)))
 
 
 @app.command()
@@ -72,10 +68,12 @@ def train(
         Path | None, typer.Option(help="Parent folder for the run (default: output_dir).")
     ] = None,
 ) -> None:
-    """Fit CONFIG and write report.md, model_card.md, metrics.json and model.joblib."""
+    """Fit CONFIG and save it as a new version folder: report, model card, metrics and model."""
+    from tabkit.registry import save_version
     from tabkit.report import cost_saving
 
-    result, target = _run(config, override, out_dir)
+    result = _run(config, override)
+    target = save_version(result, out_dir or result.config.output_dir)
     t = result.metrics["test"]
     cal = t["scores"]["calibrated"]
     typer.echo(", ".join(f"{k} {v:.4f}" for k, v in cal.items()))
@@ -101,9 +99,13 @@ def evaluate(
     """Run each CONFIG on its temporal holdout and write a comparison table."""
     import json
 
-    from tabkit.report import render_comparison
+    from tabkit.report import render_comparison, write_run
 
-    runs = [_run(path, override, out_dir)[0].metrics for path in config]
+    runs = []
+    for path in config:
+        result = _run(path, override)
+        write_run(result, out_dir / result.config.name)
+        runs.append(result.metrics)
     text = render_comparison(runs)
     out_dir.mkdir(parents=True, exist_ok=True)
     (out_dir / "report.md").write_text(text)
@@ -135,3 +137,24 @@ def bench(
     (target / "bench.json").write_text(json.dumps(result, indent=2) + "\n")
     typer.echo(text, nl=False)
     typer.echo(f"wrote {target / 'report.md'}")
+
+
+@app.command()
+def score(
+    model_dir: Annotated[Path, typer.Argument(help="A version folder or a model-name folder.")],
+    input_csv: Annotated[Path, typer.Argument(help="Rows to score; the target may be absent.")],
+    out: Annotated[Path, typer.Option(help="CSV to write.")] = Path("runs/scores.csv"),
+) -> None:
+    """Score INPUT_CSV with a saved model: id, calibrated score and the rule's flag per row."""
+    import pandas as pd
+
+    from tabkit.registry import load_bundle
+
+    bundle = load_bundle(model_dir)
+    scored = bundle.score(pd.read_csv(input_csv))
+    out.parent.mkdir(parents=True, exist_ok=True)
+    scored.to_csv(out, index=False)
+    typer.echo(
+        f"scored {len(scored)} rows with {bundle.path}: flagged {int(scored['flag'].sum())} "
+        f"({bundle.parts['rule'].describe()}); wrote {out}"
+    )
