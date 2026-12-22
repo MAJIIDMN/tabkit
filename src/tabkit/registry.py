@@ -18,6 +18,7 @@ import yaml
 
 from tabkit.config import PipelineConfig
 from tabkit.core.registry import FEATURES
+from tabkit.core.schema import Features
 from tabkit.data.validate import validate
 from tabkit.pipeline import RunResult
 from tabkit.report import write_run
@@ -61,13 +62,18 @@ class Bundle:
         Window features see only the rows passed in, so include each entity's recent history.
         """
         schema = self.config.data_schema
-        clean = validate(frame, schema, labelled=False)
-        feats = FEATURES.create(self.config.features).transform(clean, schema).frame
+        feats = self.features(frame).frame
         prob = self.parts["calibrator"].transform(self.parts["model"].predict_proba(feats))
         out = pd.DataFrame({"score": prob, "flag": self.parts["rule"].decide(prob, feats)})
         if schema.id:
-            out.insert(0, schema.id, clean[schema.id].to_numpy())
+            out.insert(0, schema.id, feats[schema.id].to_numpy())
         return out
+
+    def features(self, frame: pd.DataFrame) -> Features:
+        """Validate unlabelled rows and compute the feature stage the model was trained with."""
+        schema = self.config.data_schema
+        clean = validate(frame, schema, labelled=False)
+        return FEATURES.create(self.config.features).transform(clean, schema)
 
 
 def load_bundle(path: str | Path) -> Bundle:

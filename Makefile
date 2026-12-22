@@ -6,8 +6,9 @@ DATA ?= data/toy/transactions.csv
 CONFIG ?= configs/toy.yaml
 BASELINE ?= configs/baseline.yaml
 BENCH ?= configs/bench.yaml
+LATER ?= data/toy/later.csv
 
-.PHONY: setup hooks test lint format data train eval bench stages clean
+.PHONY: setup hooks test lint format data train eval bench drift stages clean
 
 setup:            ## core + dev tools; enough for tests and the offline demo
 	uv sync
@@ -39,6 +40,12 @@ eval: $(DATA)     ## compare the logistic baseline with CONFIG on the temporal h
 
 bench: $(DATA)    ## rank the BENCH candidates over rolling-origin folds
 	$(RUN) tabkit bench -c $(BENCH)
+
+$(LATER):
+	$(RUN) tabkit data make-toy --out $(LATER) --rows 5000 --days 45 --start 2024-07-01 --seed 1 --fraud-rate 0.03
+
+drift: $(DATA) $(LATER)  ## PSI per column between the toy set and a later batch with twice the fraud
+	$(RUN) tabkit drift $(DATA) $(LATER)
 
 stages:
 	$(RUN) tabkit stages

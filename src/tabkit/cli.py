@@ -40,11 +40,13 @@ def make_toy(
     rows: Annotated[int, typer.Option(help="Number of rows.")] = 20_000,
     fraud_rate: Annotated[float, typer.Option(help="Share of positive rows.")] = 0.015,
     seed: Annotated[int, typer.Option(help="Random seed.")] = 0,
+    start: Annotated[str, typer.Option(help="First day, YYYY-MM-DD.")] = "2024-01-01",
+    days: Annotated[int, typer.Option(help="Length of the period in days.")] = 180,
 ) -> None:
     """Write the seeded fraud-like toy transactions to OUT."""
     from tabkit.data.synthetic import make_transactions
 
-    frame = make_transactions(n_rows=rows, fraud_rate=fraud_rate, seed=seed)
+    frame = make_transactions(n_rows=rows, fraud_rate=fraud_rate, seed=seed, start=start, days=days)
     out.parent.mkdir(parents=True, exist_ok=True)
     frame.to_csv(out, index=False)
     typer.echo(
@@ -158,3 +160,46 @@ def score(
         f"scored {len(scored)} rows with {bundle.path}: flagged {int(scored['flag'].sum())} "
         f"({bundle.parts['rule'].describe()}); wrote {out}"
     )
+
+
+@app.command()
+def drift(
+    reference: Annotated[Path, typer.Argument(help="CSV the model was trained or validated on.")],
+    new: Annotated[Path, typer.Argument(help="CSV of the new batch.")],
+    model: Annotated[
+        Path | None,
+        typer.Option(help="Model folder: use its features and add the score's PSI."),
+    ] = None,
+    bins: Annotated[int, typer.Option(help="Quantile bins for numeric columns.")] = 10,
+    out_dir: Annotated[Path, typer.Option(help="Where the drift report goes.")] = Path(
+        "runs/drift"
+    ),
+) -> None:
+    """PSI per feature (and for the model's scores) between REFERENCE and NEW."""
+    import json
+
+    import pandas as pd
+
+    from tabkit.monitor import drift_table, psi, render_drift, status
+
+    ref_frame, new_frame = pd.read_csv(reference), pd.read_csv(new)
+    if model is None:
+        rows = drift_table(ref_frame, new_frame, bins=bins)
+    else:
+        from tabkit.registry import load_bundle
+
+        bundle = load_bundle(model)
+        ref_feats, new_feats = bundle.features(ref_frame), bundle.features(new_frame)
+        rows = drift_table(
+            ref_feats.frame, new_feats.frame, ref_feats.numeric, ref_feats.categorical, bins
+        )
+        value = psi(bundle.score(ref_frame)["score"], bundle.score(new_frame)["score"], bins)
+        rows.insert(
+            0, {"column": "prediction", "kind": "score", "psi": value, "status": status(value)}
+        )
+    text = render_drift(rows, len(ref_frame), len(new_frame))
+    out_dir.mkdir(parents=True, exist_ok=True)
+    (out_dir / "report.md").write_text(text)
+    (out_dir / "drift.json").write_text(json.dumps(rows, indent=2) + "\n")
+    typer.echo(text, nl=False)
+    typer.echo(f"wrote {out_dir / 'report.md'}")
