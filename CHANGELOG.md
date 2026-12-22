@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.1.2] - 2026-12-22
+
 ### Fixed
 
 - PR-AUC per period labels keep the time of day for sub-daily periods (e.g. `6h`), so
@@ -59,6 +61,7 @@ First release.
 - Make targets `setup`, `data`, `train`, `eval`, `bench`, `drift`, `serve`, `test` and `lint`.
   CI runs lint, tests and `make data eval bench` offline.
 
-[Unreleased]: https://github.com/MAJIIDMN/tabkit/compare/v0.1.1...HEAD
+[Unreleased]: https://github.com/MAJIIDMN/tabkit/compare/v0.1.2...HEAD
+[0.1.2]: https://github.com/MAJIIDMN/tabkit/compare/v0.1.1...v0.1.2
 [0.1.1]: https://github.com/MAJIIDMN/tabkit/compare/v0.1.0...v0.1.1
 [0.1.0]: https://github.com/MAJIIDMN/tabkit/releases/tag/v0.1.0
