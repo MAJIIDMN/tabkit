@@ -85,3 +85,16 @@ def test_error_metrics_declare_that_lower_is_better():
 
     assert [lower_is_better(m) for m in ["brier", "log_loss", "ece"]] == [True] * 3
     assert [lower_is_better(m) for m in ["pr_auc", "roc_auc", "recall_at_fpr"]] == [False] * 3
+
+
+def test_cost_interval_keeps_resamples_without_positives():
+    from tabkit.metrics import bootstrap_intervals
+
+    y, flags = np.r_[1, np.zeros(39)], np.zeros(40, dtype=bool)
+    costs = CostMatrix(fn=100, fp=5)
+
+    def cost(yy, ff):
+        return decision_summary(yy, ff, costs)["total_cost"]
+
+    lo, _ = bootstrap_intervals(y, flags, {"cost": cost}, n=200, both_classes=False)["cost"]
+    assert lo == 0.0

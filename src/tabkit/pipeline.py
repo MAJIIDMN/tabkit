@@ -135,7 +135,9 @@ def intervals(config: PipelineConfig, y_test: np.ndarray, fitted: Fitted) -> dic
 
     return {
         **m.bootstrap_intervals(y_test, fitted.test_scores, fitted.metric_fns, n, seed),
-        **m.bootstrap_intervals(y_test, fitted.flags, {"total_cost": cost}, n, seed),
+        **m.bootstrap_intervals(
+            y_test, fitted.flags, {"total_cost": cost}, n, seed, both_classes=False
+        ),
     }
 
 

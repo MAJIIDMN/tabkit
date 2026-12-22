@@ -81,18 +81,25 @@ def ece(params: BinParams):
 
 
 def bootstrap_intervals(
-    y: np.ndarray, values: np.ndarray, fns: dict, n: int, seed: int = 0, level: float = 0.95
+    y: np.ndarray,
+    values: np.ndarray,
+    fns: dict,
+    n: int,
+    seed: int = 0,
+    level: float = 0.95,
+    both_classes: bool = True,
 ) -> dict[str, list[float]]:
     """Percentile interval of each fn(y, values) over `n` resamples of the rows with replacement.
 
-    Resamples that contain a single class are skipped, so rank metrics stay defined.
+    With `both_classes`, resamples holding a single class are skipped so rank metrics stay
+    defined; turn it off for quantities defined on any sample, such as a total cost.
     """
     y, values = np.asarray(y), np.asarray(values)
     rng = np.random.default_rng(seed)
     draws: dict[str, list[float]] = {label: [] for label in fns}
     for _ in range(n):
         idx = rng.integers(0, len(y), len(y))
-        if len(np.unique(y[idx])) < 2:
+        if both_classes and len(np.unique(y[idx])) < 2:
             continue
         for label, fn in fns.items():
             draws[label].append(fn(y[idx], values[idx]))
