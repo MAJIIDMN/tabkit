@@ -100,6 +100,33 @@ def test_explanations_reach_the_report(tmp_path):
     assert "## Explanations" in report
 
 
+def test_undersampling_works_with_a_model_that_takes_no_weights():
+    class NoWeights:
+        def __init__(self, inner):
+            self.inner = inner
+
+        def fit(self, X, y, sample_weight=None):
+            assert sample_weight is None
+            self.inner.fit(X, y)
+            return self
+
+        def predict_proba(self, X):
+            return self.inner.predict_proba(X)
+
+    from tabkit.core.registry import MODELS
+
+    @MODELS.register("needs_no_weights")
+    def needs_no_weights(params, numeric, categorical, seed=0):
+        return NoWeights(
+            MODELS.create({"impl": "logreg"}, numeric=numeric, categorical=categorical)
+        )
+
+    config = small_config(
+        model={"impl": "needs_no_weights"}, imbalance={"impl": "undersample", "ratio": 3}
+    )
+    assert run(config).metrics["split"]["train"]["fitted_rows"] > 0
+
+
 def test_pipeline_refuses_random_split_on_time_data():
     with pytest.raises(LeakageError):
         run(small_config(split={"impl": "random"}))

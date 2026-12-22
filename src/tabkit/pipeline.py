@@ -83,6 +83,8 @@ def fit_and_score(config: PipelineConfig, feats: Features, split: Split) -> Fitt
     if weights is not None:
         kept = weights > 0
         train, weights = train[kept], weights[kept]
+        if (weights == 1).all():
+            weights = None
     model = MODELS.create(
         config.model, numeric=feats.numeric, categorical=feats.categorical, seed=config.seed
     ).fit(train, y(train), weights)

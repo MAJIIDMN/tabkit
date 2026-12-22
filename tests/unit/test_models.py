@@ -79,6 +79,8 @@ def test_undersampling_keeps_every_positive_and_ratio_negatives():
     assert np.array_equal(w, again)
     everything = IMBALANCE.create({"impl": "undersample", "ratio": 100}).weights(y)
     assert everything.sum() == len(y)
+    with pytest.raises(ValueError, match="no positives"):
+        IMBALANCE.create({"impl": "undersample"}).weights(np.zeros(50))
 
 
 def test_weights_change_the_fit(prepared):

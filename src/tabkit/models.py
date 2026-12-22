@@ -225,6 +225,8 @@ class Undersample:
 
     def weights(self, y: np.ndarray) -> np.ndarray:
         y = np.asarray(y)
+        if not (y == 1).any():
+            raise ValueError("undersampling found no positives in the training slice")
         negatives = np.flatnonzero(y == 0)
         keep = min(len(negatives), round(self.params.ratio * int((y == 1).sum())))
         chosen = np.random.default_rng(self.params.seed).choice(negatives, keep, replace=False)
