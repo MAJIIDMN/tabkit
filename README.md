@@ -130,7 +130,7 @@ Each `train` writes the next version folder, `runs/<name>/v1/`, `v2/`, and so on
 - `report.md`: split, scores with 95% intervals, the decision table, precision@N, reliability tables, PR-AUC per month and feature importance.
 - `model_card.md`: the portfolio model-card template, filled in.
 - `metrics.json` and the resolved `config.yaml`.
-- `model.joblib`: the model, calibrator and threshold rule.
+- `model.joblib`: the model, calibrator and threshold rule. joblib files are pickles and run code when loaded, so `tabkit serve` and `load_bundle` should only load folders you trained or trust.
 - `manifest.json`: the data hash plus the Python, tabkit, scikit-learn, pandas and numpy versions.
 
 `--mlflow` also logs the run to MLflow (`uv sync --extra mlflow`).
