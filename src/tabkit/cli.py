@@ -106,7 +106,7 @@ def evaluate(
         "runs/eval"
     ),
 ) -> None:
-    """Run each CONFIG on its temporal holdout and write a comparison table."""
+    """Run each CONFIG on its own split and write a comparison table."""
     import json
 
     from tabkit.report import render_comparison, write_run
