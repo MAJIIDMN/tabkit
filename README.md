@@ -353,10 +353,10 @@ make hooks        # install the pre-commit hooks
 ```
 
 ```text
-134 passed, 3 skipped in 20.65s
+132 passed, 5 skipped in 23.03s
 ```
 
-The 3 skipped tests need lightgbm, xgboost or catboost. With the `plots` extra installed, its tests run too; without it they skip. CI (`.github/workflows/ci.yml`) runs `uv sync --frozen --extra api`, lint, tests and `make data eval bench` on every push to `main` and on pull requests.
+That is a clean clone after `make setup`. The skipped tests need lightgbm, xgboost, catboost or matplotlib (the `plots` extra); with `uv sync --extra api --extra plots`, the two plot tests run as well. CI (`.github/workflows/ci.yml`) runs `uv sync --frozen --extra api`, lint, tests and `make data eval bench` on every push to `main` and on pull requests.
 
 ## Limitations
 
