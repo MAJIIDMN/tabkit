@@ -17,6 +17,7 @@ imbalance: {impl: class_weight}
 model: {impl: hgb, max_iter: 200, learning_rate: 0.05, min_samples_leaf: 40}
 calibration: {impl: isotonic}
 threshold: {impl: cost}
+explain: {impl: permutation, n_repeats: 3}
 metrics: [pr_auc, roc_auc, {impl: recall_at_fpr, fpr: 0.01}, brier, log_loss, ece]
 evaluation:
   costs: {fn: 100, fp: 5, tp: 5}

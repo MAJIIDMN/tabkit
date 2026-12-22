@@ -81,6 +81,7 @@ MODELS: Registry = Registry("model")
 CALIBRATION: Registry = Registry("calibration")
 THRESHOLDS: Registry = Registry("threshold")
 METRICS: Registry = Registry("metric")
+EXPLAIN: Registry = Registry("explain")
 
 REGISTRIES: dict[str, Registry] = {
     "dataset": DATASETS,
@@ -92,4 +93,5 @@ REGISTRIES: dict[str, Registry] = {
     "calibration": CALIBRATION,
     "threshold": THRESHOLDS,
     "metric": METRICS,
+    "explain": EXPLAIN,
 }

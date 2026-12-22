@@ -15,6 +15,7 @@ from tabkit.config import PipelineConfig
 from tabkit.core.registry import (
     CALIBRATION,
     DATASETS,
+    EXPLAIN,
     FEATURES,
     IMBALANCE,
     METRICS,
@@ -127,6 +128,9 @@ def run(config: PipelineConfig) -> RunResult:
     if schema.time and splitter.respects_time:
         check_temporal_order(split, schema.time)
     fitted = fit_and_score(config, feats, split)
+    explained = EXPLAIN.create(config.explain).explain(
+        fitted.model, split.test, split.test[schema.target].to_numpy(), feats.columns
+    )
 
     metrics = {
         "name": config.name,
@@ -158,6 +162,7 @@ def run(config: PipelineConfig) -> RunResult:
         },
         "costs": config.evaluation.costs.model_dump(),
         "test": fitted.test,
+        **({"explain": explained} if explained else {}),
         "seconds": round(perf_counter() - started, 2),
     }
     return RunResult(config, metrics, fitted.model, fitted.calibrator, fitted.rule, feats.columns)

@@ -73,6 +73,14 @@ def test_undersampling_drops_rows_from_fitting_only():
     assert train["fitted_rows"] == 4 * train["positives"] < train["rows"]
 
 
+def test_explanations_reach_the_report(tmp_path):
+    result = run(small_config(explain={"impl": "permutation", "n_repeats": 1}))
+    importance = result.metrics["explain"]["importance"]
+    assert {r["feature"] for r in importance} == set(result.columns)
+    report = (write_run(result, tmp_path) / "report.md").read_text()
+    assert "## Explanations" in report
+
+
 def test_pipeline_refuses_random_split_on_time_data():
     with pytest.raises(LeakageError):
         run(small_config(split={"impl": "random"}))

@@ -66,3 +66,11 @@ class ThresholdRule(Protocol):
         ...
 
     def describe(self) -> str: ...
+
+
+class Explainer(Protocol):
+    def explain(
+        self, model: Model, frame: pd.DataFrame, y: np.ndarray, columns: list[str]
+    ) -> dict | None:
+        """Feature importance on held-out rows: {"method", "importance": [...], "rows"?}."""
+        ...

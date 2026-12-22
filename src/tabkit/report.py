@@ -128,12 +128,38 @@ def render_report(mx: dict[str, Any]) -> str:
         rows = [[r["period"], r["rows"], r["positives"], r["pr_auc"]] for r in t["per_period"]]
         out.append(_table(["period start", "rows", "positives", "PR-AUC"], rows))
 
+    if "explain" in mx:
+        out.append(_explanations(mx["explain"]))
+
     f = mx["features"]
     out.append(
         f"\n## Features\n\nCategorical: {', '.join(f['categorical']) or 'none'}.\n"
         f"Numeric: {', '.join(f['numeric'])}.\n"
     )
     return _tidy("".join(out))
+
+
+def _explanations(ex: dict[str, Any]) -> str:
+    out = [f"\n## Explanations\n\nMethod: {ex['method']}.\n\n"]
+    if any(r["std"] is not None for r in ex["importance"]):
+        rows = [[r["feature"], r["mean"], r["std"]] for r in ex["importance"]]
+        out.append(_table(["feature", "importance", "std"], rows))
+    else:
+        out.append(
+            _table(["feature", "importance"], [[r["feature"], r["mean"]] for r in ex["importance"]])
+        )
+    if ex.get("rows"):
+        out.append("\nHighest-scored test rows, largest contributions:\n\n")
+        rows = [
+            [
+                r["row"],
+                r["score"],
+                ", ".join(f"{t['feature']} {t['contribution']:+.2f}" for t in r["top"]),
+            ]
+            for r in ex["rows"]
+        ]
+        out.append(_table(["row", "raw score", "top contributions (log-odds)"], rows))
+    return "".join(out)
 
 
 def render_model_card(mx: dict[str, Any]) -> str:

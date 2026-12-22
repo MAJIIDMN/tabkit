@@ -2,3 +2,4 @@ extends: toy.yaml
 name: baseline-logreg
 description: Same data, features, split, calibration and threshold as toy.yaml; logistic regression instead of boosting.
 model: {impl: logreg, C: 1.0}
+explain: {impl: linear}

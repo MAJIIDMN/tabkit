@@ -63,6 +63,7 @@ class PipelineConfig(_Strict):
     model: StageSpec
     calibration: StageSpec = StageSpec(impl="none")
     threshold: StageSpec = StageSpec(impl="cost")
+    explain: StageSpec = StageSpec(impl="none")
     metrics: list[StageSpec] = Field(
         default_factory=lambda: [StageSpec(impl=m) for m in DEFAULT_METRICS]
     )
