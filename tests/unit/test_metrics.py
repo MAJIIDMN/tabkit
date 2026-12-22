@@ -98,3 +98,20 @@ def test_cost_interval_keeps_resamples_without_positives():
 
     lo, _ = bootstrap_intervals(y, flags, {"cost": cost}, n=200, both_classes=False)["cost"]
     assert lo == 0.0
+
+
+def test_per_period_labels_keep_the_time_for_sub_daily_periods():
+    times = pd.Series(pd.date_range("2024-01-01", periods=8, freq="3h"))
+    y = np.array([0, 1, 0, 1, 0, 1, 0, 1])
+    scores = np.linspace(0, 1, 8)
+
+    six_hourly = [r["period"] for r in per_period_pr_auc(y, scores, times, "6h")]
+    daily = [r["period"] for r in per_period_pr_auc(y, scores, times, "1D")]
+
+    assert six_hourly == [
+        "2024-01-01 00:00:00",
+        "2024-01-01 06:00:00",
+        "2024-01-01 12:00:00",
+        "2024-01-01 18:00:00",
+    ]
+    assert daily == ["2024-01-01"]

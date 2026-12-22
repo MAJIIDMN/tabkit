@@ -7,6 +7,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed
+
+- PR-AUC per period labels keep the time of day for sub-daily periods (e.g. `6h`), so
+  periods within one day no longer share the same date label.
+
 ## [0.1.1] - 2026-12-22
 
 ### Fixed

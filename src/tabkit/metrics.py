@@ -183,6 +183,8 @@ def per_period_pr_auc(
 ) -> list[dict[str, object]]:
     """PR-AUC per calendar period, to show whether quality drifts over time."""
     frame = pd.DataFrame({"y": np.asarray(y), "s": np.asarray(scores), "t": times.to_numpy()})
+    offset = pd.tseries.frequencies.to_offset(period)
+    sub_daily = isinstance(offset, pd.offsets.Tick) and offset.nanos < pd.Timedelta(days=1).value
     rows = []
     for start, part in frame.groupby(pd.Grouper(key="t", freq=period)):
         if part.empty:
@@ -195,7 +197,7 @@ def per_period_pr_auc(
         )
         rows.append(
             {
-                "period": str(start.date()),
+                "period": str(start) if sub_daily else str(start.date()),
                 "rows": len(part),
                 "positives": positives,
                 "pr_auc": value,
