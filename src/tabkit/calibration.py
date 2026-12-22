@@ -7,7 +7,7 @@ from sklearn.isotonic import IsotonicRegression
 from sklearn.linear_model import LogisticRegression
 
 from tabkit.core.registry import CALIBRATION, NoParams
-from tabkit.models import _l2_strength
+from tabkit.models import l2_strength
 
 EPS = 1e-6
 
@@ -37,7 +37,7 @@ class Sigmoid:
     """Platt scaling on the log-odds of the raw score."""
 
     def __init__(self) -> None:
-        self.model = LogisticRegression(**_l2_strength(1e6))
+        self.model = LogisticRegression(**l2_strength(1e6))
 
     @staticmethod
     def _logit(scores: np.ndarray) -> np.ndarray:

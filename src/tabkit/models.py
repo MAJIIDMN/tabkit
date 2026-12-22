@@ -55,11 +55,24 @@ def linear_preprocessor(numeric: list[str], categorical: list[str]) -> ColumnTra
     )
 
 
-def _l2_strength(C: float) -> dict[str, float]:
+def l2_strength(C: float) -> dict[str, float]:
     # scikit-learn 1.10 renamed C to alpha = 1 / C; older releases only know C.
     if "alpha" in inspect.signature(LogisticRegression).parameters:
         return {"alpha": 1.0 / C}
     return {"C": C}
+
+
+def ordinal_preprocessor(
+    numeric: list[str], categorical: list[str], max_categories: int | None = None
+) -> ColumnTransformer:
+    """Categories as ordinal codes (unseen and missing -> NaN), numerics passed through."""
+    encoder = OrdinalEncoder(
+        handle_unknown="use_encoded_value",
+        unknown_value=np.nan,
+        encoded_missing_value=np.nan,
+        max_categories=max_categories,
+    )
+    return ColumnTransformer([("cat", encoder, categorical), ("num", "passthrough", numeric)])
 
 
 class LogregParams(BaseModel):
@@ -79,7 +92,7 @@ def logreg(
             (
                 "model",
                 LogisticRegression(
-                    **_l2_strength(params.C), max_iter=params.max_iter, random_state=seed
+                    **l2_strength(params.C), max_iter=params.max_iter, random_state=seed
                 ),
             ),
         ]
@@ -101,22 +114,8 @@ def hgb(
     params: HgbParams, numeric: list[str], categorical: list[str], seed: int = 0
 ) -> SklearnModel:
     """scikit-learn HistGradientBoosting with native categories and missing values."""
-    prep = ColumnTransformer(
-        [
-            (
-                "cat",
-                OrdinalEncoder(
-                    handle_unknown="use_encoded_value",
-                    unknown_value=np.nan,
-                    encoded_missing_value=np.nan,
-                    # HistGradientBoosting accepts at most 255 bins per categorical feature.
-                    max_categories=250,
-                ),
-                categorical,
-            ),
-            ("num", "passthrough", numeric),
-        ]
-    )
+    # HistGradientBoosting accepts at most 255 bins per categorical feature.
+    prep = ordinal_preprocessor(numeric, categorical, max_categories=250)
     mask = [True] * len(categorical) + [False] * len(numeric)
     model = HistGradientBoostingClassifier(
         **params.model_dump(),

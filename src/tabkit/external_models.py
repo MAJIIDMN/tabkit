@@ -11,12 +11,10 @@ from typing import Any
 import numpy as np
 import pandas as pd
 from pydantic import BaseModel, ConfigDict, Field
-from sklearn.compose import ColumnTransformer
 from sklearn.pipeline import Pipeline
-from sklearn.preprocessing import OrdinalEncoder
 
 from tabkit.core.registry import MODELS
-from tabkit.models import SklearnModel
+from tabkit.models import SklearnModel, ordinal_preprocessor
 
 # impl -> (module, estimator class, seed keyword, quiet keywords)
 LIBRARIES: dict[str, tuple[str, str, str, dict[str, Any]]] = {
@@ -36,21 +34,7 @@ def _estimator_class(impl: str) -> type:
 
 
 def _pipeline(estimator: Any, numeric: list[str], categorical: list[str]) -> Pipeline:
-    prep = ColumnTransformer(
-        [
-            (
-                "cat",
-                OrdinalEncoder(
-                    handle_unknown="use_encoded_value",
-                    unknown_value=np.nan,
-                    encoded_missing_value=np.nan,
-                ),
-                categorical,
-            ),
-            ("num", "passthrough", numeric),
-        ]
-    )
-    return Pipeline([("prep", prep), ("model", estimator)])
+    return Pipeline([("prep", ordinal_preprocessor(numeric, categorical)), ("model", estimator)])
 
 
 class BoostParams(BaseModel):
