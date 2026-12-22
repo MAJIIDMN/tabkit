@@ -70,7 +70,7 @@ def test_tabpfn_refuses_sample_weights(monkeypatch, prepared):
 
 @pytest.mark.parametrize("impl", ["lightgbm", "xgboost", "catboost"])
 def test_real_library_beats_the_prior(prepared, impl):
-    pytest.importorskip(LIBRARIES[impl][0])
+    pytest.importorskip(LIBRARIES[impl].module)
     feats, split = prepared
     y_test = split.test.is_fraud.to_numpy()
     from sklearn.metrics import average_precision_score

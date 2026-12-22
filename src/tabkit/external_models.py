@@ -6,7 +6,7 @@ Categories reach every library as ordinal codes, the same encoding the built-in 
 from __future__ import annotations
 
 import importlib
-from typing import Any
+from typing import Any, NamedTuple
 
 import numpy as np
 import pandas as pd
@@ -16,21 +16,29 @@ from sklearn.pipeline import Pipeline
 from tabkit.core.registry import MODELS
 from tabkit.models import SklearnModel, ordinal_preprocessor
 
-# impl -> (module, estimator class, seed keyword, quiet keywords)
-LIBRARIES: dict[str, tuple[str, str, str, dict[str, Any]]] = {
-    "lightgbm": ("lightgbm", "LGBMClassifier", "random_state", {"verbose": -1}),
-    "xgboost": ("xgboost", "XGBClassifier", "random_state", {"tree_method": "hist"}),
-    "catboost": ("catboost", "CatBoostClassifier", "random_seed", {"verbose": 0}),
-    "tabpfn": ("tabpfn", "TabPFNClassifier", "random_state", {}),
+
+class Library(NamedTuple):
+    module: str
+    estimator: str
+    seed_key: str
+    defaults: dict[str, Any]
+
+
+LIBRARIES: dict[str, Library] = {
+    "lightgbm": Library("lightgbm", "LGBMClassifier", "random_state", {"verbose": -1}),
+    "xgboost": Library("xgboost", "XGBClassifier", "random_state", {"tree_method": "hist"}),
+    "catboost": Library("catboost", "CatBoostClassifier", "random_seed", {"verbose": 0}),
+    "tabpfn": Library("tabpfn", "TabPFNClassifier", "random_state", {}),
 }
 
 
-def _estimator_class(impl: str) -> type:
-    module, cls = LIBRARIES[impl][:2]
+def _estimator(impl: str, seed: int, **params: Any) -> Any:
+    lib = LIBRARIES[impl]
     try:
-        return getattr(importlib.import_module(module), cls)
+        cls = getattr(importlib.import_module(lib.module), lib.estimator)
     except ImportError as e:
         raise ImportError(f"model '{impl}' needs its library: uv sync --extra {impl}") from e
+    return cls(**{lib.seed_key: seed, **lib.defaults, **params})
 
 
 def _pipeline(estimator: Any, numeric: list[str], categorical: list[str]) -> Pipeline:
@@ -50,16 +58,16 @@ def _boosting(impl: str):
     def factory(
         params: BoostParams, numeric: list[str], categorical: list[str], seed: int = 0
     ) -> SklearnModel:
-        cls = _estimator_class(impl)
-        seed_key, quiet = LIBRARIES[impl][2:]
-        estimator = cls(
+        estimator = _estimator(
+            impl,
+            seed,
             n_estimators=params.n_estimators,
             learning_rate=params.learning_rate,
-            **{seed_key: seed, **quiet, **params.options},
+            **params.options,
         )
         return SklearnModel(_pipeline(estimator, numeric, categorical), [*categorical, *numeric])
 
-    factory.__doc__ = f"{LIBRARIES[impl][1]} on ordinal-coded categories (extra `{impl}`)."
+    factory.__doc__ = f"{LIBRARIES[impl].estimator} on ordinal-coded categories (extra `{impl}`)."
     return factory
 
 
@@ -88,5 +96,5 @@ def tabpfn(
     params: TabPFNParams, numeric: list[str], categorical: list[str], seed: int = 0
 ) -> UnweightedModel:
     """TabPFN foundation model (extra `tabpfn`: torch, weights download, GPU advised)."""
-    estimator = _estimator_class("tabpfn")(random_state=seed, **params.options)
+    estimator = _estimator("tabpfn", seed, **params.options)
     return UnweightedModel(_pipeline(estimator, numeric, categorical), [*categorical, *numeric])
