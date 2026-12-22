@@ -15,10 +15,11 @@ def _flatten(prefix: str, value: Any, out: dict[str, Any]) -> None:
         out[prefix] = value
 
 
-def log_to_mlflow(metrics: dict[str, Any], run_dir: Path, experiment: str = "tabkit") -> None:
+def log_to_mlflow(metrics: dict[str, Any], run_dir: Path) -> None:
     """Log pipeline params, calibrated test scores, total cost and the run folder as artifacts.
 
-    MLflow reads its tracking URI from MLFLOW_TRACKING_URI (default: a local ./mlruns folder).
+    MLflow picks the server and experiment from MLFLOW_TRACKING_URI and MLFLOW_EXPERIMENT_NAME
+    (defaults: a local ./mlruns folder, the Default experiment).
     """
     try:
         import mlflow
@@ -33,7 +34,6 @@ def log_to_mlflow(metrics: dict[str, Any], run_dir: Path, experiment: str = "tab
         for k, v in test["scores"]["calibrated"].items()
         if v is not None
     }
-    mlflow.set_experiment(experiment)
     with mlflow.start_run(run_name=metrics["name"]):
         mlflow.log_params(params)
         mlflow.log_metrics({**scores, "total_cost": test["decision"]["chosen"]["total_cost"]})

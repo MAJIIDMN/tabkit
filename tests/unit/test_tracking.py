@@ -20,9 +20,6 @@ class StandIn(types.SimpleNamespace):
     def __init__(self):
         super().__init__(calls=[])
 
-    def set_experiment(self, name):
-        self.calls.append(("experiment", name))
-
     def start_run(self, run_name):
         self.calls.append(("run", run_name))
         return self
@@ -46,9 +43,9 @@ class StandIn(types.SimpleNamespace):
 def test_logs_params_metrics_and_the_run_folder(monkeypatch, tmp_path):
     fake = StandIn()
     monkeypatch.setitem(sys.modules, "mlflow", fake)
-    log_to_mlflow(METRICS, tmp_path, experiment="tabkit")
+    log_to_mlflow(METRICS, tmp_path)
     calls = dict(fake.calls)
-    assert calls["experiment"] == "tabkit" and calls["run"] == "demo"
+    assert calls["run"] == "demo"
     assert calls["params"]["model.max_iter"] == 50
     assert calls["params"]["data_hash"] == "abc"
     assert calls["metrics"] == {"pr_auc": 0.6, "recall_at_fpr_0.01": 0.5, "total_cost": 120.0}
