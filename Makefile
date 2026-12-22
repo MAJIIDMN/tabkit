@@ -7,11 +7,13 @@ CONFIG ?= configs/toy.yaml
 BASELINE ?= configs/baseline.yaml
 BENCH ?= configs/bench.yaml
 LATER ?= data/toy/later.csv
+MODEL ?= runs/toy-hgb
+PORT ?= 8000
 
-.PHONY: setup hooks test lint format data train eval bench drift stages clean
+.PHONY: setup hooks test lint format data train eval bench drift serve stages clean
 
-setup:            ## core + dev tools; enough for tests and the offline demo
-	uv sync
+setup:            ## core + dev tools + the api extra; enough for tests and the offline demo
+	uv sync --extra api
 
 hooks:
 	$(RUN) pre-commit install
@@ -46,6 +48,9 @@ $(LATER):
 
 drift: $(DATA) $(LATER)  ## PSI per column between the toy set and a later batch with twice the fraud
 	$(RUN) tabkit drift $(DATA) $(LATER)
+
+serve:            ## POST /score for MODEL on 127.0.0.1:PORT (run make train first)
+	$(RUN) tabkit serve $(MODEL) --port $(PORT)
 
 stages:
 	$(RUN) tabkit stages

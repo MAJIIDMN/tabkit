@@ -16,6 +16,10 @@ dependencies = [
 
 [project.optional-dependencies]
 parquet = ["pyarrow>=15"]
+api = [
+    "fastapi>=0.115",
+    "uvicorn>=0.30",
+]
 
 [project.urls]
 Repository = "https://github.com/MAJIIDMN/tabkit"
@@ -25,6 +29,7 @@ tabkit = "tabkit.cli:app"
 
 [dependency-groups]
 dev = [
+    "httpx2>=2.18.1",
     "pre-commit>=4.0",
     "pytest>=8",
     "ruff>=0.6",

@@ -203,3 +203,19 @@ def drift(
     (out_dir / "drift.json").write_text(json.dumps(rows, indent=2) + "\n")
     typer.echo(text, nl=False)
     typer.echo(f"wrote {out_dir / 'report.md'}")
+
+
+@app.command()
+def serve(
+    model_dir: Annotated[Path, typer.Argument(help="A version folder or a model-name folder.")],
+    host: Annotated[str, typer.Option(help="Bind address.")] = "127.0.0.1",
+    port: Annotated[int, typer.Option(help="Port.")] = 8000,
+) -> None:
+    """Serve POST /score for a saved model (needs the `api` extra)."""
+    try:
+        import uvicorn
+
+        from tabkit.api import create_app
+    except ImportError as e:
+        raise typer.BadParameter("install the api extra: uv sync --extra api") from e
+    uvicorn.run(create_app(model_dir), host=host, port=port)
