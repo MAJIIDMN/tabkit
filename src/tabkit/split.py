@@ -60,6 +60,12 @@ def refuse_shuffle_on_time(schema: DataSchema, allow_leakage: bool, instead: str
     return ["shuffled split: rows are not ordered in time"]
 
 
+def _require_both_classes(split: Split, target: str, label: str) -> None:
+    for name, part in [("train", split.train), ("test", split.test)]:
+        if part[target].nunique() < 2:
+            raise ValueError(f"{label}{name} slice has a single class; use more data or other cuts")
+
+
 def _time_cut(times: np.ndarray, share: float) -> object:
     """Timestamp below which `share` of the sorted times fall."""
     return times[min(int(len(times) * share), len(times) - 1)]
@@ -86,9 +92,7 @@ class TemporalHoldout:
             calibration=frame[(t >= cut_cal) & (t < cut_test)],
             test=frame[t >= cut_test],
         )
-        for name, part in [("train", split.train), ("test", split.test)]:
-            if part[schema.target].nunique() < 2:
-                raise ValueError(f"{name} slice has a single class; use more data or other cuts")
+        _require_both_classes(split, schema.target, "")
         check_temporal_order(split, schema.time)
         return split
 
@@ -173,6 +177,7 @@ class RollingOrigin:
                 test=frame[in_test],
                 notes=[f"fold {k + 1}/{p.folds}"],
             )
+            _require_both_classes(fold, schema.target, f"fold {k + 1}/{p.folds} ")
             check_temporal_order(fold, schema.time)
             out.append(fold)
         return out

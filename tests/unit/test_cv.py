@@ -16,6 +16,19 @@ def test_rolling_origin_moves_the_test_window_forward(toy, schema):
     assert len(folds[0].train) < len(folds[2].train)
 
 
+def test_rolling_origin_rejects_a_fold_without_both_classes(schema):
+    import pandas as pd
+
+    frame = pd.DataFrame(
+        {
+            "timestamp": pd.date_range("2024-01-01", periods=100, freq="h"),
+            "is_fraud": [0, 1] * 30 + [0] * 40,
+        }
+    )
+    with pytest.raises(ValueError, match="fold 1/3 test slice has a single class"):
+        CV.create({"impl": "rolling_origin", "folds": 3, "test": 0.1}).folds(frame, schema)
+
+
 def test_rolling_origin_needs_room_for_training():
     with pytest.raises(ValueError, match="10%"):
         CV.create({"impl": "rolling_origin", "folds": 5, "test": 0.2})
