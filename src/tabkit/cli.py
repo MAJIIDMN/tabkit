@@ -69,6 +69,9 @@ def train(
     out_dir: Annotated[
         Path | None, typer.Option(help="Parent folder for the run (default: output_dir).")
     ] = None,
+    mlflow: Annotated[
+        bool, typer.Option(help="Also log the run to MLflow (needs the mlflow extra).")
+    ] = False,
 ) -> None:
     """Fit CONFIG and save it as a new version folder: report, model card, metrics and model."""
     from tabkit.registry import save_version
@@ -86,6 +89,11 @@ def train(
         + (f" ({-saving:+.1%})" if saving is not None else "")
     )
     typer.echo(f"wrote {target}/")
+    if mlflow:
+        from tabkit.tracking import log_to_mlflow
+
+        log_to_mlflow(result.metrics, target)
+        typer.echo("logged the run to MLflow")
 
 
 @app.command("eval")

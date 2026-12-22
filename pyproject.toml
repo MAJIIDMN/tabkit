@@ -21,6 +21,7 @@ xgboost = ["xgboost>=2.0"]
 catboost = ["catboost>=1.2"]
 tabpfn = ["tabpfn>=2.0"]
 plots = ["matplotlib>=3.8"]
+mlflow = ["mlflow>=2.10"]
 api = [
     "fastapi>=0.115",
     "uvicorn>=0.30",
