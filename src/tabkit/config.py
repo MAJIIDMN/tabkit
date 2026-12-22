@@ -89,6 +89,17 @@ class PipelineConfig(_Strict):
     def _metric_names(cls, items: list[Any]) -> list[Any]:
         return [{"impl": m} if isinstance(m, str) else m for m in items]
 
+    @field_validator("metrics")
+    @classmethod
+    def _distinct_labels(cls, specs: list[StageSpec]) -> list[StageSpec]:
+        from tabkit.metrics import metric_label
+
+        labels = [metric_label(s.impl, s.params) for s in specs]
+        dupes = sorted({x for x in labels if labels.count(x) > 1})
+        if dupes:
+            raise ValueError(f"metrics would report under the same name twice: {dupes}")
+        return specs
+
 
 def parse_overrides(items: list[str] | None) -> dict[str, Any]:
     """`a.b=1` -> {"a": {"b": 1}}. Values are parsed as YAML scalars."""

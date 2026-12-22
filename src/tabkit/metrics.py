@@ -24,16 +24,28 @@ def roc_auc(params: NoParams):
     return lambda y, p: float(skm.roc_auc_score(y, p))
 
 
+def _lower_is_better(fn):
+    fn.lower_is_better = True
+    return fn
+
+
+def lower_is_better(impl: str) -> bool:
+    """Whether a registered metric is an error (rank ascending) rather than a score."""
+    return getattr(METRICS.create({"impl": impl}), "lower_is_better", False)
+
+
 @METRICS.register("brier")
 def brier(params: NoParams):
     """Mean squared error of the probabilities; lower is better."""
-    return lambda y, p: float(skm.brier_score_loss(y, p))
+    return _lower_is_better(lambda y, p: float(skm.brier_score_loss(y, p)))
 
 
 @METRICS.register("log_loss")
 def log_loss(params: NoParams):
     """Cross-entropy of the probabilities; lower is better."""
-    return lambda y, p: float(skm.log_loss(y, np.clip(p, EPS, 1 - EPS), labels=[0, 1]))
+    return _lower_is_better(
+        lambda y, p: float(skm.log_loss(y, np.clip(p, EPS, 1 - EPS), labels=[0, 1]))
+    )
 
 
 class FprParams(BaseModel):
@@ -65,7 +77,7 @@ def ece(params: BinParams):
         table = reliability_table(y, p, params.bins)
         return float(sum(r["n"] * abs(r["mean_pred"] - r["frac_pos"]) for r in table) / len(y))
 
-    return compute
+    return _lower_is_better(compute)
 
 
 def bootstrap_intervals(
@@ -93,7 +105,8 @@ def bootstrap_intervals(
 
 
 def metric_label(impl: str, params: dict) -> str:
-    return f"{impl}@{params['fpr']}" if impl == "recall_at_fpr" and "fpr" in params else impl
+    """`recall_at_fpr` + {fpr: 0.01} -> `recall_at_fpr@0.01`; no params -> the bare name."""
+    return f"{impl}@{','.join(str(v) for v in params.values())}" if params else impl
 
 
 def decision_summary(y: np.ndarray, flags: np.ndarray, costs) -> dict[str, float]:

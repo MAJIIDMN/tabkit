@@ -12,10 +12,9 @@ from pydantic import BaseModel, ConfigDict, Field, model_validator
 
 from tabkit.config import PipelineConfig, deep_merge, load_config
 from tabkit.core.registry import CV, StageSpec
-from tabkit.metrics import metric_label
+from tabkit.metrics import lower_is_better, metric_label
 from tabkit.pipeline import fit_and_score, prepare, slice_info
-
-LOWER_IS_BETTER = {"brier", "log_loss", "ece", "cost"}
+from tabkit.split import check_temporal_order
 
 
 class Candidate(BaseModel):
@@ -34,11 +33,28 @@ class BenchConfig(BaseModel):
     output_dir: Path = Path("runs/bench")
 
     @model_validator(mode="after")
-    def _known_rank_metric(self) -> BenchConfig:
-        known = {"cost"} | set(labels(self.candidates[0].config))
+    def _comparable_candidates(self) -> BenchConfig:
+        first = labels(self.candidates[0].config)
+        for cand in self.candidates[1:]:
+            if labels(cand.config) != first:
+                raise ValueError(
+                    f"candidate {cand.name!r} must report the same metrics as "
+                    f"{self.candidates[0].name!r}: {first}"
+                )
+        known = ["cost", *first]
         if self.rank_by not in known:
-            raise ValueError(f"rank_by {self.rank_by!r} is not one of {sorted(known)}")
+            raise ValueError(f"rank_by {self.rank_by!r} is not one of {known}")
         return self
+
+    def lower_is_better(self) -> bool:
+        if self.rank_by == "cost":
+            return True
+        spec = next(
+            s
+            for s in self.candidates[0].config.metrics
+            if metric_label(s.impl, s.params) == self.rank_by
+        )
+        return lower_is_better(spec.impl)
 
 
 def labels(config: PipelineConfig) -> list[str]:
@@ -79,6 +95,8 @@ def run_bench(bench: BenchConfig) -> dict[str, Any]:
         _, feats = prepare(config)
         folds = []
         for split in splitter.folds(feats.frame, schema):
+            if schema.time and splitter.respects_time:
+                check_temporal_order(split, schema.time)
             test = fit_and_score(config, feats, split).test
             folds.append(
                 {
@@ -103,8 +121,8 @@ def run_bench(bench: BenchConfig) -> dict[str, Any]:
                 "seconds": round(perf_counter() - started, 2),
             }
         )
-    descending = bench.rank_by not in LOWER_IS_BETTER
-    results.sort(key=lambda r: r["mean"][bench.rank_by], reverse=descending)
+    ascending = bench.lower_is_better()
+    results.sort(key=lambda r: r["mean"][bench.rank_by], reverse=not ascending)
     for rank, r in enumerate(results, 1):
         r["rank"] = rank
     return {
@@ -112,6 +130,7 @@ def run_bench(bench: BenchConfig) -> dict[str, Any]:
         "description": bench.description,
         "cv": bench.cv.model_dump(),
         "rank_by": bench.rank_by,
+        "lower_is_better": ascending,
         "ranking": results,
     }
 
@@ -126,7 +145,7 @@ def render_bench(result: dict[str, Any]) -> str:
         f"{result['description']}\n\n" if result["description"] else "",
         f"Folds: `{cv['impl']}({params})`, {len(ranking[0]['folds'])} per candidate. "
         f"Ranked by mean {result['rank_by']} "
-        f"({'lower' if result['rank_by'] in LOWER_IS_BETTER else 'higher'} is better). "
+        f"({'lower' if result['lower_is_better'] else 'higher'} is better). "
         "Scores are after calibration, as mean ± standard deviation over folds; cost is the "
         "total cost of the chosen threshold rule on each test fold.\n\n",
     ]

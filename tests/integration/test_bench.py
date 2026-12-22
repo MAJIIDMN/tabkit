@@ -67,3 +67,16 @@ def test_bench_command(tmp_path):
     assert result.exit_code == 0, result.output
     assert "| 1 |" in result.output
     assert (tmp_path / "report.md").exists() and (tmp_path / "bench.json").exists()
+
+
+def test_candidates_must_share_their_metrics(tmp_path):
+    import shutil
+
+    shutil.copy("configs/toy.yaml", tmp_path / "toy.yaml")
+    (tmp_path / "bench.yaml").write_text(
+        "name: b\nbase: toy.yaml\ncandidates:\n"
+        "  - name: a\n"
+        "  - name: b\n    override: {metrics: [roc_auc]}\n"
+    )
+    with pytest.raises(ValueError, match="same metrics"):
+        load_bench(tmp_path / "bench.yaml")

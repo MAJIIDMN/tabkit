@@ -78,3 +78,10 @@ def test_bootstrap_interval_brackets_the_point_estimate():
         lo, hi = out[label]
         assert lo < fn(y, p) < hi
     assert out == bootstrap_intervals(y, p, fns, n=100, seed=1)
+
+
+def test_error_metrics_declare_that_lower_is_better():
+    from tabkit.metrics import lower_is_better
+
+    assert [lower_is_better(m) for m in ["brier", "log_loss", "ece"]] == [True] * 3
+    assert [lower_is_better(m) for m in ["pr_auc", "roc_auc", "recall_at_fpr"]] == [False] * 3

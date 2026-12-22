@@ -44,3 +44,13 @@ def test_schema_rejects_duplicates_and_empty_features():
         DataSchema(target="y", numeric=["y"])
     with pytest.raises(ValidationError, match="at least one"):
         DataSchema(target="y")
+
+
+def test_metric_labels_carry_their_params_and_must_be_distinct(tmp_path):
+    from tabkit.metrics import metric_label
+
+    assert metric_label("ece", {"bins": 20}) == "ece@20"
+    assert metric_label("pr_auc", {}) == "pr_auc"
+    (tmp_path / "base.yaml").write_text(BASE)
+    with pytest.raises(ValidationError, match="recall_at_fpr"):
+        load_config(tmp_path / "base.yaml", {"metrics": ["recall_at_fpr", "recall_at_fpr"]})
