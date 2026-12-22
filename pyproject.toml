@@ -16,6 +16,10 @@ dependencies = [
 
 [project.optional-dependencies]
 parquet = ["pyarrow>=15"]
+lightgbm = ["lightgbm>=4.3"]
+xgboost = ["xgboost>=2.0"]
+catboost = ["catboost>=1.2"]
+tabpfn = ["tabpfn>=2.0"]
 api = [
     "fastapi>=0.115",
     "uvicorn>=0.30",
