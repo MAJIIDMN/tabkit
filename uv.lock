@@ -2666,6 +2666,9 @@ lightgbm = [
 parquet = [
     { name = "pyarrow" },
 ]
+plots = [
+    { name = "matplotlib" },
+]
 tabpfn = [
     { name = "tabpfn" },
 ]
@@ -2687,6 +2690,7 @@ requires-dist = [
     { name = "catboost", marker = "extra == 'catboost'", specifier = ">=1.2" },
     { name = "fastapi", marker = "extra == 'api'", specifier = ">=0.115" },
     { name = "lightgbm", marker = "extra == 'lightgbm'", specifier = ">=4.3" },
+    { name = "matplotlib", marker = "extra == 'plots'", specifier = ">=3.8" },
     { name = "numpy", specifier = ">=1.26" },
     { name = "pandas", specifier = ">=2.2" },
     { name = "pyarrow", marker = "extra == 'parquet'", specifier = ">=15" },
@@ -2698,7 +2702,7 @@ requires-dist = [
     { name = "uvicorn", marker = "extra == 'api'", specifier = ">=0.30" },
     { name = "xgboost", marker = "extra == 'xgboost'", specifier = ">=2.0" },
 ]
-provides-extras = ["parquet", "lightgbm", "xgboost", "catboost", "tabpfn", "api"]
+provides-extras = ["parquet", "lightgbm", "xgboost", "catboost", "tabpfn", "plots", "api"]
 
 [package.metadata.requires-dev]
 dev = [

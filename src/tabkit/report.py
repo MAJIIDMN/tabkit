@@ -53,7 +53,7 @@ def _tidy(text: str) -> str:
     return re.sub(r"\n{3,}", "\n\n", text).strip() + "\n"
 
 
-def render_report(mx: dict[str, Any]) -> str:
+def render_report(mx: dict[str, Any], figures: list[str] | None = None) -> str:
     d, s, t, p = mx["data"], mx["split"], mx["test"], mx["pipeline"]
     out = [f"\n# Run report: {mx['name']}\n"]
     if mx["description"]:
@@ -141,6 +141,10 @@ def render_report(mx: dict[str, Any]) -> str:
 
     if "explain" in mx:
         out.append(_explanations(mx["explain"]))
+
+    if figures:
+        out.append("\n## Figures\n\n" + "\n\n".join(f"![{Path(f).stem}]({f})" for f in figures))
+        out.append("\n")
 
     f = mx["features"]
     out.append(
@@ -232,10 +236,15 @@ Or from the shell: `tabkit score path/to/this/folder rows.csv --out scores.csv`.
 
 
 def write_run(result: RunResult, out_dir: Path) -> Path:
-    """Write metrics.json, report.md, model_card.md, config.yaml and model.joblib to out_dir."""
+    """Write metrics.json, report.md, model_card.md, config.yaml, model.joblib (and PNGs) to out_dir."""
     out_dir.mkdir(parents=True, exist_ok=True)
     (out_dir / "metrics.json").write_text(json.dumps(result.metrics, indent=2) + "\n")
-    (out_dir / "report.md").write_text(render_report(result.metrics))
+    figures = []
+    if result.config.plots:
+        from tabkit.plots import write_plots
+
+        figures = [p.name for p in write_plots(result.metrics, out_dir)]
+    (out_dir / "report.md").write_text(render_report(result.metrics, figures))
     (out_dir / "model_card.md").write_text(render_model_card(result.metrics))
     (out_dir / "config.yaml").write_text(
         yaml.safe_dump(result.config.model_dump(mode="json", by_alias=True), sort_keys=False)

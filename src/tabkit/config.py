@@ -72,6 +72,7 @@ class PipelineConfig(_Strict):
     )
     evaluation: EvaluationConfig = EvaluationConfig()
     output_dir: Path = Path("runs")
+    plots: bool = Field(False, description="Write reliability and stability PNGs (extra `plots`).")
 
     @field_validator("plugins")
     @classmethod
