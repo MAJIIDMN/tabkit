@@ -12,7 +12,7 @@ def prepared(toy, schema):
     return feats, split
 
 
-@pytest.mark.parametrize("impl", ["logreg", "hgb", "dummy"])
+@pytest.mark.parametrize("impl", ["logreg", "hgb", "dummy", "isolation_forest"])
 def test_models_fit_and_score(prepared, impl):
     feats, split = prepared
     model = MODELS.create(
@@ -33,11 +33,26 @@ def test_hgb_beats_the_prior_on_toy_data(prepared):
     assert average_precision_score(y_test, model.predict_proba(split.test)) > 3 * y_test.mean()
 
 
+def test_isolation_forest_ranks_without_labels(prepared):
+    feats, split = prepared
+    y_train, y_test = split.train.is_fraud.to_numpy(), split.test.is_fraud.to_numpy()
+
+    def scores(labels):
+        model = MODELS.create(
+            {"impl": "isolation_forest"}, numeric=feats.numeric, categorical=feats.categorical
+        )
+        return model.fit(split.train, labels).predict_proba(split.test)
+
+    unsupervised = scores(y_train)
+    assert np.array_equal(unsupervised, scores(np.zeros_like(y_train)))
+    assert average_precision_score(y_test, unsupervised) > y_test.mean()
+
+
 def test_unseen_category_does_not_crash(prepared):
     feats, split = prepared
     test = split.test.copy()
     test["merchant_category"] = "never-seen"
-    for impl in ["logreg", "hgb"]:
+    for impl in ["logreg", "hgb", "isolation_forest"]:
         model = MODELS.create(
             {"impl": impl}, numeric=feats.numeric, categorical=feats.categorical
         ).fit(split.train, split.train.is_fraud.to_numpy())

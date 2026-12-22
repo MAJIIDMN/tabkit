@@ -12,7 +12,7 @@ import pandas as pd
 from pydantic import BaseModel, ConfigDict, Field
 from sklearn.compose import ColumnTransformer
 from sklearn.dummy import DummyClassifier
-from sklearn.ensemble import HistGradientBoostingClassifier
+from sklearn.ensemble import HistGradientBoostingClassifier, IsolationForest
 from sklearn.impute import SimpleImputer
 from sklearn.linear_model import LogisticRegression
 from sklearn.pipeline import Pipeline
@@ -125,6 +125,45 @@ def hgb(
         random_state=seed,
     )
     return SklearnModel(Pipeline([("prep", prep), ("model", model)]), [*categorical, *numeric])
+
+
+class AnomalyModel(SklearnModel):
+    """Unsupervised: fit ignores labels and weights; the score is the isolation anomaly score."""
+
+    def fit(
+        self, X: pd.DataFrame, y: np.ndarray, sample_weight: np.ndarray | None = None
+    ) -> AnomalyModel:
+        self.pipeline.fit(X[self.columns])
+        return self
+
+    def predict_proba(self, X: pd.DataFrame) -> np.ndarray:
+        # score_samples is the negated anomaly score of the original paper, which lies in (0, 1].
+        return -self.pipeline.score_samples(X[self.columns])
+
+
+class IsolationParams(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    n_estimators: int = Field(200, ge=10)
+    max_samples: int | float | str = Field("auto", description="Rows drawn per tree.")
+
+
+@MODELS.register("isolation_forest", IsolationParams)
+def isolation_forest(
+    params: IsolationParams, numeric: list[str], categorical: list[str], seed: int = 0
+) -> AnomalyModel:
+    """IsolationForest anomaly score, trained without labels; pair it with calibration."""
+    prep = ColumnTransformer(
+        [
+            (
+                "cat",
+                OrdinalEncoder(handle_unknown="use_encoded_value", unknown_value=-1),
+                categorical,
+            ),
+            ("num", SimpleImputer(strategy="median"), numeric),
+        ]
+    )
+    model = IsolationForest(**params.model_dump(), random_state=seed)
+    return AnomalyModel(Pipeline([("prep", prep), ("model", model)]), [*categorical, *numeric])
 
 
 @MODELS.register("dummy")
