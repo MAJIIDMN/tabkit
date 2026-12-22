@@ -49,7 +49,10 @@ def test_drift_table_infers_columns_and_skips_ids():
 
 def test_drift_command_with_a_model(tmp_path):
     runner = CliRunner()
-    small = ["-o", "dataset={impl: synthetic, n_rows: 3000, n_entities: 150}"]
+    small = [
+        *("-o", "dataset={impl: synthetic, n_rows: 3000, n_entities: 150}"),
+        *("-o", "evaluation.bootstrap=0"),
+    ]
     trained = runner.invoke(
         app, ["train", "-c", "configs/toy.yaml", *small, "--out-dir", str(tmp_path)]
     )

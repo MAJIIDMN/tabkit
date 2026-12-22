@@ -34,6 +34,10 @@ def _spec(spec: dict[str, Any]) -> str:
     return f"{spec['impl']}({params})" if params else spec["impl"]
 
 
+def _interval(pair: list[float] | None, digits: int = 4) -> str:
+    return f"{pair[0]:.{digits}f} to {pair[1]:.{digits}f}" if pair else "n/a"
+
+
 def cost_saving(test: dict[str, Any]) -> float | None:
     """Relative cost reduction of the chosen rule versus 0.5 on raw scores."""
     base = test["decision"]["raw_0_5"]["total_cost"]
@@ -77,7 +81,12 @@ def render_report(mx: dict[str, Any]) -> str:
 
     out.append("\n## Scores on the test slice\n")
     raw, cal = t["scores"]["raw"], t["scores"]["calibrated"]
-    out.append(_table(["metric", "raw", "calibrated"], [[k, raw[k], cal[k]] for k in raw]))
+    ci = t.get("intervals", {})
+    if ci:
+        rows = [[k, raw[k], cal[k], _interval(ci.get(k))] for k in raw]
+        out.append(_table(["metric", "raw", "calibrated", "calibrated 95% interval"], rows))
+    else:
+        out.append(_table(["metric", "raw", "calibrated"], [[k, raw[k], cal[k]] for k in raw]))
 
     out.append("\n## Decision on the test slice\n")
     out.append(
@@ -102,6 +111,8 @@ def render_report(mx: dict[str, Any]) -> str:
             ]
         )
     out.append(_table(header, rows))
+    if "total_cost" in ci:
+        out.append(f"\nChosen rule's total cost, 95% interval: {_interval(ci['total_cost'], 0)}.\n")
     saving = cost_saving(t)
     if saving is not None:
         out.append(f"\nCost change versus 0.5 on raw scores: {-saving:+.1%}.\n")
@@ -206,7 +217,7 @@ Ranking and flagging rows for review under the cost matrix {mx["costs"]}, on dat
 Automated decisions about people without human review; data from another period, market or population without re-validation; any use where the cost matrix above does not reflect real costs.
 
 ## Limitations & risks
-- Metrics come from one temporal holdout; there is no confidence interval yet.
+- Metrics come from one holdout slice; report.md gives bootstrap 95% intervals when `evaluation.bootstrap` is on, which cover row sampling but not a change of period.
 - Quality can drift after the training period (see the per-period table in report.md).
 - When the dataset is the synthetic toy set, every number is a pipeline smoke test, not evidence about real data.
 

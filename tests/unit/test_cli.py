@@ -25,6 +25,8 @@ SMALL = [
     "dataset={impl: synthetic, n_rows: 3000, n_entities: 150}",
     "-o",
     "model.max_iter=40",
+    "-o",
+    "evaluation.bootstrap=0",
 ]
 
 

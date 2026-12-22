@@ -64,3 +64,17 @@ def test_reliability_table_and_per_period():
     rows = per_period_pr_auc(Y, P, times, "MS")
     assert [r["period"] for r in rows] == ["2024-01-01", "2024-02-01"]
     assert rows[0]["pr_auc"] is None and rows[1]["pr_auc"] is not None
+
+
+def test_bootstrap_interval_brackets_the_point_estimate():
+    from tabkit.metrics import bootstrap_intervals
+
+    rng = np.random.default_rng(0)
+    y = (rng.random(2000) < 0.05).astype(int)
+    p = np.clip(0.05 + 0.4 * y + rng.normal(0, 0.1, 2000), 0, 1)
+    fns = {"pr_auc": METRICS.create({"impl": "pr_auc"}), "brier": METRICS.create({"impl": "brier"})}
+    out = bootstrap_intervals(y, p, fns, n=100, seed=1)
+    for label, fn in fns.items():
+        lo, hi = out[label]
+        assert lo < fn(y, p) < hi
+    assert out == bootstrap_intervals(y, p, fns, n=100, seed=1)

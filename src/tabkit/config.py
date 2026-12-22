@@ -40,6 +40,9 @@ class EvaluationConfig(_Strict):
     capacity: Capacity = Capacity()
     reliability_bins: int = Field(10, ge=2)
     stability_period: str = Field("MS", description="pandas frequency for per-period PR-AUC.")
+    bootstrap: int = Field(
+        200, ge=0, description="Resamples for 95% intervals on test metrics; 0 turns them off."
+    )
 
 
 DEFAULT_METRICS = ["pr_auc", "roc_auc", "recall_at_fpr", "brier", "log_loss"]

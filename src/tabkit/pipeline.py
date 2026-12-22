@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import hashlib
+from collections.abc import Callable
 from dataclasses import dataclass
 from time import perf_counter
 from typing import Any
@@ -59,6 +60,9 @@ class Fitted:
     rule: ThresholdRule
     fitted_rows: int
     test: dict[str, Any]
+    metric_fns: dict[str, Callable[[np.ndarray, np.ndarray], float]]
+    test_scores: np.ndarray
+    flags: np.ndarray
 
 
 def prepare(config: PipelineConfig) -> tuple[pd.DataFrame, Features]:
@@ -92,17 +96,18 @@ def fit_and_score(config: PipelineConfig, feats: Features, split: Split) -> Fitt
     ).fit(cal_scores, y(split.calibration), split.calibration)
 
     y_test = y(split.test)
-    scores = {"raw": {}, "calibrated": {}}
-    for spec in config.metrics:
-        fn, label = METRICS.create(spec), m.metric_label(spec.impl, spec.params)
-        scores["raw"][label] = fn(y_test, raw_test)
-        scores["calibrated"][label] = fn(y_test, test_scores)
+    fns = {m.metric_label(spec.impl, spec.params): METRICS.create(spec) for spec in config.metrics}
+    scores = {
+        "raw": {label: fn(y_test, raw_test) for label, fn in fns.items()},
+        "calibrated": {label: fn(y_test, test_scores) for label, fn in fns.items()},
+    }
+    flags = rule.decide(test_scores, split.test)
 
     test: dict[str, Any] = {
         "scores": scores,
         "decision": {
             "rule": rule.describe(),
-            "chosen": m.decision_summary(y_test, rule.decide(test_scores, split.test), ev.costs),
+            "chosen": m.decision_summary(y_test, flags, ev.costs),
             "raw_0_5": m.decision_summary(y_test, raw_test >= 0.5, ev.costs),
         },
         "reliability": {
@@ -116,7 +121,20 @@ def fit_and_score(config: PipelineConfig, feats: Features, split: Split) -> Fitt
             y_test, test_scores, times, ev.capacity.n, ev.capacity.period
         )
         test["per_period"] = m.per_period_pr_auc(y_test, test_scores, times, ev.stability_period)
-    return Fitted(model, calibrator, rule, len(train), test)
+    return Fitted(model, calibrator, rule, len(train), test, fns, test_scores, flags)
+
+
+def intervals(config: PipelineConfig, y_test: np.ndarray, fitted: Fitted) -> dict[str, list]:
+    """Bootstrap 95% intervals for the calibrated test metrics and the chosen rule's cost."""
+    n, seed, costs = config.evaluation.bootstrap, config.seed, config.evaluation.costs
+
+    def cost(y: np.ndarray, flags: np.ndarray) -> float:
+        return m.decision_summary(y, flags, costs)["total_cost"]
+
+    return {
+        **m.bootstrap_intervals(y_test, fitted.test_scores, fitted.metric_fns, n, seed),
+        **m.bootstrap_intervals(y_test, fitted.flags, {"total_cost": cost}, n, seed),
+    }
 
 
 def run(config: PipelineConfig) -> RunResult:
@@ -128,6 +146,8 @@ def run(config: PipelineConfig) -> RunResult:
     if schema.time and splitter.respects_time:
         check_temporal_order(split, schema.time)
     fitted = fit_and_score(config, feats, split)
+    if config.evaluation.bootstrap:
+        fitted.test["intervals"] = intervals(config, split.test[schema.target].to_numpy(), fitted)
     explained = EXPLAIN.create(config.explain).explain(
         fitted.model, split.test, split.test[schema.target].to_numpy(), feats.columns
     )

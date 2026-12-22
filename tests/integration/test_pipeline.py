@@ -9,7 +9,10 @@ from tabkit.pipeline import run
 from tabkit.report import render_comparison, write_run
 from tabkit.split import LeakageError
 
-SMALL = {"dataset": {"impl": "synthetic", "n_rows": 4000, "n_entities": 200, "seed": 0}}
+SMALL = {
+    "dataset": {"impl": "synthetic", "n_rows": 4000, "n_entities": 200, "seed": 0},
+    "evaluation": {"bootstrap": 0},
+}
 
 
 def small_config(name="toy.yaml", **extra):
@@ -71,6 +74,22 @@ def test_undersampling_drops_rows_from_fitting_only():
     mx = run(small_config(imbalance={"impl": "undersample", "ratio": 3})).metrics
     train = mx["split"]["train"]
     assert train["fitted_rows"] == 4 * train["positives"] < train["rows"]
+
+
+def test_bootstrap_intervals_reach_the_report(tmp_path):
+    result = run(small_config(evaluation={"bootstrap": 50}, explain={"impl": "none"}))
+    t = result.metrics["test"]
+    lo, hi = t["intervals"]["pr_auc"]
+    assert lo <= t["scores"]["calibrated"]["pr_auc"] <= hi
+    lo, hi = t["intervals"]["total_cost"]
+    assert lo <= t["decision"]["chosen"]["total_cost"] <= hi
+    report = (write_run(result, tmp_path) / "report.md").read_text()
+    assert "95% interval" in report
+
+
+def test_bootstrap_can_be_switched_off():
+    result = run(small_config(evaluation={"bootstrap": 0}, explain={"impl": "none"}))
+    assert "intervals" not in result.metrics["test"]
 
 
 def test_explanations_reach_the_report(tmp_path):

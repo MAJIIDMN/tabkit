@@ -13,6 +13,8 @@ from tabkit.registry import load_bundle, save_version
 SMALL = {
     "dataset": {"impl": "synthetic", "n_rows": 3000, "n_entities": 150, "seed": 0},
     "model": {"max_iter": 40},
+    "evaluation": {"bootstrap": 0},
+    "explain": {"impl": "none"},
 }
 
 
@@ -57,7 +59,10 @@ def test_library_version_mismatch_warns(result, tmp_path):
 
 def test_train_then_score_from_the_command_line(tmp_path):
     runner = CliRunner()
-    overrides = ["-o", "dataset={impl: synthetic, n_rows: 3000, n_entities: 150}"]
+    overrides = [
+        *("-o", "dataset={impl: synthetic, n_rows: 3000, n_entities: 150}"),
+        *("-o", "evaluation.bootstrap=0"),
+    ]
     trained = runner.invoke(
         app, ["train", "-c", "configs/toy.yaml", *overrides, "--out-dir", str(tmp_path)]
     )

@@ -15,6 +15,7 @@ SMALL = {
     "dataset": {"impl": "synthetic", "n_rows": 3000, "n_entities": 150, "seed": 0},
     "model": {"max_iter": 40},
     "explain": {"impl": "none"},
+    "evaluation": {"bootstrap": 0},
 }
 
 
