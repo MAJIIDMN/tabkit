@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.1.1] - 2026-12-22
+
 ### Fixed
 
 - Schema validation keeps float32 numeric columns as float32 instead of upcasting them to
@@ -52,5 +54,6 @@ First release.
 - Make targets `setup`, `data`, `train`, `eval`, `bench`, `drift`, `serve`, `test` and `lint`.
   CI runs lint, tests and `make data eval bench` offline.
 
-[Unreleased]: https://github.com/MAJIIDMN/tabkit/compare/v0.1.0...HEAD
+[Unreleased]: https://github.com/MAJIIDMN/tabkit/compare/v0.1.1...HEAD
+[0.1.1]: https://github.com/MAJIIDMN/tabkit/compare/v0.1.0...v0.1.1
 [0.1.0]: https://github.com/MAJIIDMN/tabkit/releases/tag/v0.1.0
