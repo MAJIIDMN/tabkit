@@ -70,6 +70,17 @@ def test_balanced_class_weights():
         IMBALANCE.create({"impl": "class_weight"}).weights(np.zeros(5))
 
 
+def test_undersampling_keeps_every_positive_and_ratio_negatives():
+    y = np.array([0] * 900 + [1] * 30)
+    w = IMBALANCE.create({"impl": "undersample", "ratio": 5, "seed": 1}).weights(y)
+    assert set(w) == {0.0, 1.0}
+    assert w[y == 1].sum() == 30 and w[y == 0].sum() == 150
+    again = IMBALANCE.create({"impl": "undersample", "ratio": 5, "seed": 1}).weights(y)
+    assert np.array_equal(w, again)
+    everything = IMBALANCE.create({"impl": "undersample", "ratio": 100}).weights(y)
+    assert everything.sum() == len(y)
+
+
 def test_weights_change_the_fit(prepared):
     feats, split = prepared
     y = split.train.is_fraud.to_numpy()

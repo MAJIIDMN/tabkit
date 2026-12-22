@@ -211,3 +211,29 @@ class ClassWeights:
 def class_weight(params: ClassWeightParams) -> ClassWeights:
     """Per-row weights so each class carries equal total weight (or a fixed positive weight)."""
     return ClassWeights(params)
+
+
+class UndersampleParams(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    ratio: float = Field(10.0, gt=0, description="Negatives kept per positive.")
+    seed: int = 0
+
+
+class Undersample:
+    def __init__(self, params: UndersampleParams):
+        self.params = params
+
+    def weights(self, y: np.ndarray) -> np.ndarray:
+        y = np.asarray(y)
+        negatives = np.flatnonzero(y == 0)
+        keep = min(len(negatives), round(self.params.ratio * int((y == 1).sum())))
+        chosen = np.random.default_rng(self.params.seed).choice(negatives, keep, replace=False)
+        w = (y == 1).astype(float)
+        w[chosen] = 1.0
+        return w
+
+
+@IMBALANCE.register("undersample", UndersampleParams)
+def undersample(params: UndersampleParams) -> Undersample:
+    """Keep every positive and a seeded random `ratio` negatives per positive (training slice only)."""
+    return Undersample(params)

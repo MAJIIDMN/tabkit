@@ -63,10 +63,14 @@ def run(config: PipelineConfig) -> RunResult:
     def y(part: pd.DataFrame) -> np.ndarray:
         return part[schema.target].to_numpy()
 
-    weights = IMBALANCE.create(config.imbalance).weights(y(split.train))
+    train = split.train
+    weights = IMBALANCE.create(config.imbalance).weights(y(train))
+    if weights is not None:
+        kept = weights > 0
+        train, weights = train[kept], weights[kept]
     model = MODELS.create(
         config.model, numeric=feats.numeric, categorical=feats.categorical, seed=config.seed
-    ).fit(split.train, y(split.train), weights)
+    ).fit(train, y(train), weights)
 
     raw_cal = model.predict_proba(split.calibration) if len(split.calibration) else np.array([])
     raw_test = model.predict_proba(split.test)
@@ -115,7 +119,10 @@ def run(config: PipelineConfig) -> RunResult:
         "features": {"numeric": feats.numeric, "categorical": feats.categorical},
         "split": {
             "impl": config.split.impl,
-            "train": _slice_info(split.train, schema.target, schema.time),
+            "train": {
+                **_slice_info(split.train, schema.target, schema.time),
+                "fitted_rows": len(train),
+            },
             "calibration": _slice_info(split.calibration, schema.target, schema.time),
             "test": _slice_info(split.test, schema.target, schema.time),
             "notes": split.notes,

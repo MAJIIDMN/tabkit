@@ -36,7 +36,7 @@ class CrossValidator(Protocol):
 
 class Imbalance(Protocol):
     def weights(self, y: np.ndarray) -> np.ndarray | None:
-        """Per-row training weights, or None for unweighted fitting."""
+        """Per-row training weights (0 drops the row), or None for unweighted fitting."""
         ...
 
 

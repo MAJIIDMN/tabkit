@@ -80,6 +80,12 @@ def test_every_committed_config_runs_on_small_data():
         assert mx["test"]["scores"]["calibrated"]["pr_auc"] > mx["data"]["positive_rate"]
 
 
+def test_undersampling_drops_rows_from_fitting_only():
+    mx = run(small_config(imbalance={"impl": "undersample", "ratio": 3})).metrics
+    train = mx["split"]["train"]
+    assert train["fitted_rows"] == 4 * train["positives"] < train["rows"]
+
+
 def test_pipeline_refuses_random_split_on_time_data():
     with pytest.raises(LeakageError):
         run(small_config(split={"impl": "random"}))

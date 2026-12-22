@@ -70,7 +70,10 @@ def render_report(mx: dict[str, Any]) -> str:
         for name in ["train", "calibration", "test"]
     ]
     out.append(_table(["slice", "rows", "positives", "from", "to"], rows))
-    out += [f"\n> {note}\n" for note in s["notes"]]
+    notes = list(s["notes"])
+    if s["train"].get("fitted_rows", s["train"]["rows"]) < s["train"]["rows"]:
+        notes.append(f"imbalance kept {s['train']['fitted_rows']} training rows for fitting")
+    out += [f"\n> {note}\n" for note in notes]
 
     out.append("\n## Scores on the test slice\n")
     raw, cal = t["scores"]["raw"], t["scores"]["calibrated"]
