@@ -157,3 +157,15 @@ def test_committed_openml_config_validates_without_network():
 
     config = load_config("configs/openml-credit-g.yaml")
     assert config.dataset.impl == "openml" and config.data_schema.time is None
+
+
+def test_validate_keeps_float32_columns_and_upcasts_the_rest():
+    frame = make_transactions(n_rows=300, seed=0)
+    frame["amount"] = frame["amount"].astype("float32")
+    frame["small"] = pd.Series(range(300), dtype="int16")
+    schema = SCHEMA.model_copy(update={"numeric": ["amount", "small"]})
+
+    out = validate(frame, schema)
+
+    assert out["amount"].dtype == "float32"
+    assert out["small"].dtype == "float64"

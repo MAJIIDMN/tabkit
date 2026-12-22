@@ -7,6 +7,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed
+
+- Schema validation keeps float32 numeric columns as float32 instead of upcasting them to
+  float64, so a large float32 frame (e.g. 284,807 x 30) keeps half the memory.
+
 ## [0.1.0] - 2026-12-22
 
 First release.

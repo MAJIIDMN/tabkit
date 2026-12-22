@@ -52,7 +52,8 @@ def validate(frame: pd.DataFrame, schema: DataSchema, labelled: bool = True) -> 
         bad = int((coerced.isna() & out[col].notna()).sum())
         if bad:
             problems.append(f"numeric column {col!r} has {bad} non-numeric values")
-        out[col] = coerced.astype(float)
+        # float32 stays float32 so large frames keep half the memory; everything else is float64.
+        out[col] = coerced if coerced.dtype == "float32" else coerced.astype(float)
 
     for col in [*schema.categorical, *([schema.entity] if schema.entity else [])]:
         out[col] = out[col].astype("string").fillna("__missing__").astype(object)
