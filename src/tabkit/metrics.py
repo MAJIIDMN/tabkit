@@ -134,15 +134,19 @@ def decision_summary(y: np.ndarray, flags: np.ndarray, costs) -> dict[str, float
     }
 
 
+def rank_within_period(scores: np.ndarray, times: pd.Series, period: str) -> np.ndarray:
+    """1 for the highest score of each period, 2 for the next, ...; ties broken by row order."""
+    frame = pd.DataFrame({"s": np.asarray(scores), "t": times.to_numpy()})
+    grouped = frame.groupby(pd.Grouper(key="t", freq=period))["s"]
+    return grouped.rank(ascending=False, method="first").to_numpy()
+
+
 def precision_at_n(
     y: np.ndarray, scores: np.ndarray, times: pd.Series, n: int, period: str
 ) -> dict[str, float]:
     """Review the top `n` scores in each period: mean precision and share of positives caught."""
-    frame = pd.DataFrame({"y": np.asarray(y), "s": np.asarray(scores), "t": times.to_numpy()})
-    frame["rank"] = frame.groupby(pd.Grouper(key="t", freq=period))["s"].rank(
-        ascending=False, method="first"
-    )
-    top = frame[frame["rank"] <= n]
+    frame = pd.DataFrame({"y": np.asarray(y), "t": times.to_numpy()})
+    top = frame[rank_within_period(scores, times, period) <= n]
     per_period = top.groupby(pd.Grouper(key="t", freq=period))["y"].mean().dropna()
     return {
         "n": n,

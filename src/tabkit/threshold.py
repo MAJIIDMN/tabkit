@@ -8,6 +8,7 @@ from pydantic import BaseModel, ConfigDict, Field
 
 from tabkit.config import Capacity, CostMatrix
 from tabkit.core.registry import THRESHOLDS, NoParams
+from tabkit.metrics import rank_within_period
 
 
 def min_cost_threshold(scores: np.ndarray, y: np.ndarray, costs: CostMatrix) -> float:
@@ -67,11 +68,7 @@ class CapacityRule:
         return self
 
     def decide(self, scores: np.ndarray, frame: pd.DataFrame) -> np.ndarray:
-        ranked = pd.DataFrame({"s": np.asarray(scores), "t": frame[self.time].to_numpy()})
-        rank = ranked.groupby(pd.Grouper(key="t", freq=self.period))["s"].rank(
-            ascending=False, method="first"
-        )
-        return (rank <= self.n).to_numpy()
+        return rank_within_period(scores, frame[self.time], self.period) <= self.n
 
     def describe(self) -> str:
         return f"top {self.n} scores per {self.period}"

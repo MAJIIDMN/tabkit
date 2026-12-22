@@ -20,8 +20,7 @@ class DataSchema(BaseModel):
 
     @model_validator(mode="after")
     def _distinct(self) -> DataSchema:
-        cols = [self.target, self.time, self.entity, self.id, *self.numeric, *self.categorical]
-        named = [c for c in cols if c]
+        named = self.required
         dupes = sorted({c for c in named if named.count(c) > 1})
         if dupes:
             raise ValueError(f"schema lists these columns more than once: {dupes}")
